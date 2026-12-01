@@ -150,7 +150,7 @@ export function Modal({ open, onClose, title, description, size = '', children, 
 
   if (!open) return null;
   return (
-    <div className="admin-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+    <div className="admin-modal-backdrop" role="presentation" data-lenis-prevent onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
       <div className={`admin-modal ${size ? `admin-modal--${size}` : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="admin-modal__head">
           <div>

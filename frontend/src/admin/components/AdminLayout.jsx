@@ -98,10 +98,8 @@ export default function AdminLayout() {
       {/* ── Collapsible & Mobile-Ready Premium Sidebar ─────────────────── */}
       <AdminSidebar
         collapsed={collapsed}
-        onToggleCollapse={() => setCollapsed((v) => !v)}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
-        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
 
       {/* ── Main Viewport Area ─────────────────────────────────────────── */}

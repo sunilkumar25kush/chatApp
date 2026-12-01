@@ -451,7 +451,7 @@ export default function AdminCommandPalette({
             </div>
 
             {/* Results List */}
-            <div ref={listRef} id="admin-cp-results" className="admin-cp-list" role="listbox">
+            <div ref={listRef} id="admin-cp-results" className="admin-cp-list" role="listbox" data-lenis-prevent>
               {filteredItems.length === 0 ? (
                 <div className="admin-cp-empty">
                   <Sparkles size={28} className="admin-cp-empty-icon" />

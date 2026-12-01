@@ -96,8 +96,14 @@ export default function AdminLogin() {
         <div className="admin-login__card">
           <div className="admin-row" style={{ justifyContent: 'space-between', marginBottom: 18 }}>
             <span className="admin-badge admin-badge--primary">Secure admin access</span>
-            <button type="button" className="admin-icon-btn" onClick={toggleTheme} aria-label="Toggle theme">
-              {theme === 'dark' ? <Sun /> : <Moon />}
+            <button
+              type="button"
+              className="admin-icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
             </button>
           </div>
 
@@ -112,7 +118,17 @@ export default function AdminLogin() {
                 <div className="admin-field">
                   <label htmlFor="admin-email">Email address</label>
                   <div style={{ position: 'relative' }}>
-                    <Mail size={16} style={{ position: 'absolute', left: 12, top: 11, color: 'var(--a-muted)' }} />
+                    <Mail
+                      size={16}
+                      style={{
+                        position: 'absolute',
+                        left: 12,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        color: 'var(--a-muted)',
+                        pointerEvents: 'none'
+                      }}
+                    />
                     <input
                       id="admin-email"
                       type="email"
@@ -130,7 +146,17 @@ export default function AdminLogin() {
                 <div className="admin-field">
                   <label htmlFor="admin-password">Password</label>
                   <div style={{ position: 'relative' }}>
-                    <LockKeyhole size={16} style={{ position: 'absolute', left: 12, top: 11, color: 'var(--a-muted)' }} />
+                    <LockKeyhole
+                      size={16}
+                      style={{
+                        position: 'absolute',
+                        left: 12,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        color: 'var(--a-muted)',
+                        pointerEvents: 'none'
+                      }}
+                    />
                     <input
                       id="admin-password"
                       type={showPassword ? 'text' : 'password'}
@@ -145,7 +171,16 @@ export default function AdminLogin() {
                     <button
                       type="button"
                       className="admin-icon-btn"
-                      style={{ position: 'absolute', right: 3, top: 2, width: 32, height: 32, border: 0, background: 'transparent' }}
+                      style={{
+                        position: 'absolute',
+                        right: 3,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: 32,
+                        height: 32,
+                        border: 0,
+                        background: 'transparent'
+                      }}
                       onClick={() => setShowPassword((value) => !value)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >

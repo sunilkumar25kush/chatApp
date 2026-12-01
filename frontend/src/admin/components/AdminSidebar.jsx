@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -18,21 +18,9 @@ import {
   Settings,
   ChevronDown,
   ChevronRight,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  ExternalLink,
-  ShieldAlert,
-  Sparkles,
-  Command,
-  Sun,
-  Moon,
-  LogOut,
-  X,
-  Circle
+  X
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
-import { useAdminTheme } from '../context/AdminThemeContext';
 import { roleLabel } from '../utils/format';
 import { recordRecentAdminPage } from './AdminCommandPalette';
 
@@ -182,15 +170,12 @@ export const ADMIN_NAV_CONFIG = [
 
 export default function AdminSidebar({
   collapsed,
-  onToggleCollapse,
   mobileOpen,
-  onCloseMobile,
-  onOpenCommandPalette
+  onCloseMobile
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { admin, logout, hasPermission } = useAdminAuth();
-  const { theme, toggleTheme } = useAdminTheme();
+  const { admin, hasPermission } = useAdminAuth();
 
   // Expanded accordion groups for nested navigation
   const [openAccordions, setOpenAccordions] = useState(() => {
@@ -277,6 +262,7 @@ export default function AdminSidebar({
       <aside
         className={`admin-sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
         aria-label="Super Admin Navigation"
+        data-lenis-prevent
       >
         {/* ── Brand & Workspace Header ───────────────────────── */}
         <div className="admin-sidebar__brand">
@@ -310,8 +296,8 @@ export default function AdminSidebar({
             </AnimatePresence>
           </NavLink>
 
-          {/* Close button for mobile or collapse toggle */}
-          {mobileOpen ? (
+          {/* Close button for mobile drawer only (desktop collapse lives in topbar) */}
+          {mobileOpen && (
             <button
               type="button"
               className="admin-icon-btn admin-sidebar-close-mobile"
@@ -320,42 +306,11 @@ export default function AdminSidebar({
             >
               <X size={18} />
             </button>
-          ) : (
-            <button
-              type="button"
-              className="admin-icon-btn admin-sidebar-collapse-btn"
-              onClick={onToggleCollapse}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
-            </button>
           )}
         </div>
 
-        {/* ── Quick Command Palette Trigger ───────────────────── */}
-        <div className="admin-sidebar__search-wrap">
-          <button
-            type="button"
-            className="admin-sidebar-search-btn"
-            onClick={onOpenCommandPalette}
-            aria-label="Open Command Palette (Ctrl+K)"
-            title="Open Command Palette (Ctrl+K)"
-          >
-            <Search size={15} className="admin-search-btn-icon" />
-            {!collapsed && (
-              <>
-                <span className="admin-search-btn-label">Quick Search...</span>
-                <kbd className="admin-search-btn-kbd">
-                  <Command size={10} /> K
-                </kbd>
-              </>
-            )}
-          </button>
-        </div>
-
         {/* ── Navigation Tree ─────────────────────────────────── */}
-        <nav className="admin-sidebar__nav" role="navigation">
+        <nav className="admin-sidebar__nav" role="navigation" data-lenis-prevent>
           {authorizedGroups.map((group) => (
             <div key={group.group} className="admin-nav-group">
               {!collapsed && (
@@ -540,37 +495,6 @@ export default function AdminSidebar({
               )}
             </AnimatePresence>
           </div>
-
-          {/* Quick system buttons in sidebar footer */}
-          {!collapsed && (
-            <div className="admin-sidebar-quick-actions">
-              <button
-                type="button"
-                className="admin-footer-btn"
-                onClick={toggleTheme}
-                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              >
-                {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              </button>
-              <a
-                className="admin-footer-btn"
-                href="/chat"
-                target="_blank"
-                rel="noreferrer"
-                title="Open Client App"
-              >
-                <ExternalLink size={15} />
-              </a>
-              <button
-                type="button"
-                className="admin-footer-btn logout"
-                onClick={logout}
-                title="Sign out of Admin Panel"
-              >
-                <LogOut size={15} />
-              </button>
-            </div>
-          )}
         </div>
       </aside>
     </>
@@ -579,8 +503,8 @@ export default function AdminSidebar({
 
 AdminSidebar.propTypes = {
   collapsed: PropTypes.bool.isRequired,
-  onToggleCollapse: PropTypes.func.isRequired,
+  onToggleCollapse: PropTypes.func,
   mobileOpen: PropTypes.bool.isRequired,
   onCloseMobile: PropTypes.func.isRequired,
-  onOpenCommandPalette: PropTypes.func.isRequired
+  onOpenCommandPalette: PropTypes.func
 };

@@ -53,8 +53,8 @@ export function SmoothScrollProvider({ children }) {
     const lenis = lenisRef.current;
     if (!lenis) return;
 
-    if (location.pathname === '/chat') {
-      // Chat is a full-screen app container with internal scrolling panes
+    if (location.pathname === '/chat' || location.pathname.startsWith('/admin')) {
+      // Chat and Admin panels are full-screen app shells with internal scrolling panes
       lenis.stop();
     } else {
       lenis.start();
