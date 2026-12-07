@@ -13,6 +13,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Chat from './pages/Chat';
+import NotFound from './pages/NotFound';
 import AdminApp from './admin/AdminApp';
 import { AppGooeyToaster } from './utils/toast';
 // Global Gajim design system — loaded once, available everywhere
@@ -54,6 +55,7 @@ export default function App() {
                               <Route path="/" element={<Home />} />
                               <Route path="/login" element={<Login />} />
                               <Route path="/register" element={<Register />} />
+                              <Route path="*" element={<NotFound />} />
                             </Routes>
                           </main>
                         </div>
