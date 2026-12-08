@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import { Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PresenceProvider } from './hooks/usePresence';
@@ -18,6 +19,21 @@ import AdminApp from './admin/AdminApp';
 import { AppGooeyToaster } from './utils/toast';
 // Global Gajim design system — loaded once, available everywhere
 import './styles/gajim/gajim-provided.css';
+
+function WebsiteShell({ children }) {
+  return (
+    <div className="app-container">
+      <Navbar />
+      <main style={{ minHeight: 'calc(100vh - 70px)' }}>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+WebsiteShell.propTypes = {
+  children: PropTypes.node.isRequired,
+};
 
 export default function App() {
   return (
@@ -45,22 +61,12 @@ export default function App() {
                     />
 
                     {/* Standard Website Pages with Top Navbar */}
-                    <Route
-                      path="/*"
-                      element={
-                        <div className="app-container">
-                          <Navbar />
-                          <main style={{ minHeight: 'calc(100vh - 70px)' }}>
-                            <Routes>
-                              <Route path="/" element={<Home />} />
-                              <Route path="/login" element={<Login />} />
-                              <Route path="/register" element={<Register />} />
-                              <Route path="*" element={<NotFound />} />
-                            </Routes>
-                          </main>
-                        </div>
-                      }
-                    />
+                    <Route path="/" element={<WebsiteShell><Home /></WebsiteShell>} />
+                    <Route path="/login" element={<WebsiteShell><Login /></WebsiteShell>} />
+                    <Route path="/register" element={<WebsiteShell><Register /></WebsiteShell>} />
+
+                    {/* Standalone Full-Screen 404 Page (no Navbar) */}
+                    <Route path="*" element={<NotFound />} />
                   </Routes>
                 </SmoothScrollProvider>
               </AppearanceProvider>
