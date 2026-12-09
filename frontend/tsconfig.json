@@ -18,5 +18,10 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/components/ui", "src/lib"]
+  "include": [
+    "src/components/ui",
+    "src/components/ring.tsx",
+    "src/components/dash-ring.tsx",
+    "src/lib"
+  ]
 }
