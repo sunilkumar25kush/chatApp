@@ -6,6 +6,7 @@ import CreateStatusModal from './CreateStatusModal';
 import storyService from '../../services/storyService';
 import { socket } from '../../services/socket';
 import { useAuth } from '../../context/useAuth';
+import { DashRing } from '../dash-ring';
 import './stories.css';
 
 function formatFullTime(dateStr) {
@@ -331,7 +332,10 @@ export default function StatusPage({ onBack }) {
           </h3>
 
           {loading ? (
-            <p style={{ color: 'var(--text-muted, #9ca3af)', fontSize: 14 }}>Loading status updates...</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 0', color: 'var(--text-muted, #9ca3af)', fontSize: 14 }}>
+              <DashRing style={{ width: 24, height: 24, color: 'var(--color-primary, #a855f7)' }} />
+              <span>Loading status updates...</span>
+            </div>
           ) : recentUpdates.length === 0 ? (
             <div style={{ padding: 24, textAlign: 'center', background: 'rgba(255,255,255,0.02)', borderRadius: 12, border: '1px dashed rgba(255,255,255,0.08)' }}>
               <p style={{ color: 'var(--text-muted, #9ca3af)', margin: 0, fontSize: 14 }}>

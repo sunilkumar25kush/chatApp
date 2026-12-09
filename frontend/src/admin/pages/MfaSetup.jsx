@@ -5,6 +5,7 @@ import adminApi, { getApiErrorMessage } from '../api/adminApi';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { PageHeader, Skeleton } from '../components/ui';
 import { adminToast } from '../components/AdminToaster';
+import { DashRing } from '@/components/dash-ring';
 
 export default function MfaSetup() {
   const { admin, refresh } = useAdminAuth();
@@ -96,7 +97,7 @@ export default function MfaSetup() {
 
             {!setup ? (
               <button type="button" className="admin-btn admin-btn--primary" onClick={startSetup} disabled={starting}>
-                {starting ? <span className="admin-spinner" /> : <ShieldCheck />}
+                {starting ? <DashRing style={{ width: 16, height: 16 }} /> : <ShieldCheck />}
                 {starting ? 'Generating secret…' : 'Generate MFA secret'}
               </button>
             ) : (
@@ -147,7 +148,7 @@ export default function MfaSetup() {
                   />
                 </div>
                 <button type="submit" className="admin-btn admin-btn--primary" disabled={busy || code.length < 6}>
-                  {busy ? <span className="admin-spinner" /> : <ShieldCheck />}
+                  {busy ? <DashRing style={{ width: 16, height: 16 }} /> : <ShieldCheck />}
                   {busy ? 'Enabling…' : 'Enable MFA'}
                 </button>
                 <button type="button" className="admin-btn admin-btn--ghost" onClick={startSetup} disabled={starting}>

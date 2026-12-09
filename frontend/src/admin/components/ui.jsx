@@ -1,6 +1,7 @@
 import { X, Inbox, Search } from 'lucide-react';
 import { useEffect } from 'react';
 import { initials, statusTone, titleCase } from '../utils/format';
+import { DashRing } from '@/components/dash-ring';
 
 export function PageHeader({ title, description, actions }) {
   return (
@@ -32,10 +33,10 @@ export function Avatar({ name, size = 34 }) {
   );
 }
 
-export function Spinner({ label }) {
+export function Spinner({ label, size = 18 }) {
   return (
     <span className="admin-row" role="status" aria-live="polite">
-      <span className="admin-spinner" />
+      <DashRing style={{ width: size, height: size, color: 'currentColor' }} />
       {label ? <span className="admin-text-muted">{label}</span> : null}
     </span>
   );
@@ -45,37 +46,20 @@ export function Skeleton({ width = '100%', height = 14, style }) {
   return <span className="admin-skeleton" style={{ display: 'block', width, height, ...style }} />;
 }
 
-export function StatsSkeleton({ count = 4 }) {
+export function StatsSkeleton() {
   return (
-    <div className="admin-stat-grid">
-      {Array.from({ length: count }).map((_, index) => (
-        <div className="admin-stat" key={index}>
-          <Skeleton width="42%" height={11} />
-          <div style={{ marginTop: 14 }}><Skeleton width="58%" height={28} /></div>
-          <div style={{ marginTop: 8 }}><Skeleton width="34%" height={10} /></div>
-        </div>
-      ))}
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '48px 16px', color: 'var(--a-primary)' }}>
+      <DashRing style={{ width: 32, height: 32 }} />
+      <span className="admin-text-muted" style={{ fontSize: 13 }}>Loading metrics...</span>
     </div>
   );
 }
 
-export function TableSkeleton({ rows = 6, columns = 5 }) {
+export function TableSkeleton() {
   return (
-    <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>{Array.from({ length: columns }).map((_, index) => <th key={index}><Skeleton width="60%" height={9} /></th>)}</tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: rows }).map((_, row) => (
-            <tr key={row}>
-              {Array.from({ length: columns }).map((__, column) => (
-                <td key={column}><Skeleton width={column === 0 ? '82%' : '58%'} height={12} /></td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '56px 16px', color: 'var(--a-primary)' }}>
+      <DashRing style={{ width: 30, height: 30 }} />
+      <span className="admin-text-muted" style={{ fontSize: 13 }}>Loading records...</span>
     </div>
   );
 }
@@ -177,7 +161,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = 'Confir
         <>
           <button type="button" className="admin-btn" onClick={onClose} disabled={busy}>Cancel</button>
           <button type="button" className={`admin-btn ${tone === 'danger' ? 'admin-btn--danger' : 'admin-btn--primary'}`} onClick={onConfirm} disabled={busy}>
-            {busy ? <span className="admin-spinner" /> : null}
+            {busy ? <DashRing style={{ width: 16, height: 16 }} /> : null}
             {confirmLabel}
           </button>
         </>

@@ -16,6 +16,7 @@ import VoiceRecorder from './VoiceRecorder';
 import AudioPlayer from './AudioPlayer';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 import UserAvatar from './common/UserAvatar';
+import { DashRing } from './dash-ring';
 
 export default function DirectChatWindow({
   conversation,
@@ -756,7 +757,10 @@ export default function DirectChatWindow({
               }}
             >
               {loadingMore ? (
-                'Loading older messages...'
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <DashRing style={{ width: 14, height: 14 }} />
+                  <span>Loading older messages...</span>
+                </span>
               ) : (
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -770,8 +774,9 @@ export default function DirectChatWindow({
         )}
 
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted, #9ca3af)' }}>
-            Loading conversation...
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '60px 0', color: 'var(--text-muted, #9ca3af)' }}>
+            <DashRing style={{ width: 32, height: 32, color: 'var(--theme-primary, #a78bfa)' }} />
+            <span>Loading conversation...</span>
           </div>
         ) : messages.length === 0 ? (
           <div
@@ -1389,8 +1394,9 @@ export default function DirectChatWindow({
         )}
 
         {uploadingFile && (
-          <div style={{ fontSize: 12, color: 'var(--theme-primary, #a78bfa)', fontStyle: 'italic', padding: '4px 0' }}>
-            Uploading attachment...
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--theme-primary, #a78bfa)', fontStyle: 'italic', padding: '4px 0' }}>
+            <DashRing style={{ width: 15, height: 15 }} />
+            <span>Uploading attachment...</span>
           </div>
         )}
 

@@ -5,6 +5,7 @@ import StoryViewer from './StoryViewer';
 import CreateStatusModal from './CreateStatusModal';
 import storyService from '../../services/storyService';
 import { socket } from '../../services/socket';
+import { DashRing } from '../dash-ring';
 import './stories.css';
 
 function formatTrayTime(dateStr) {
@@ -272,24 +273,24 @@ export default function StoriesTray({ currentUser }) {
           </span>
         </div>
 
-        {/* ── Skeleton Loading Placeholders ── */}
+        {/* ── Loading Ring + Placeholder ── */}
         {loading && (
-          <>
-            {[1, 2, 3].map((n) => (
-              <div key={n} className="story-bubble-item" style={{ opacity: 0.5 }}>
-                <div
-                  style={{
-                    width: 54,
-                    height: 54,
-                    borderRadius: '50%',
-                    background: 'var(--border-color, rgba(255,255,255,0.08))',
-                    animation: 'pulse 1.5s infinite ease-in-out'
-                  }}
-                />
-                <span style={{ width: 44, height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.08)', marginTop: 4 }} />
-              </div>
-            ))}
-          </>
+          <div className="story-bubble-item" style={{ justifyContent: 'center', gap: 6 }}>
+            <div
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                background: 'var(--border-color, rgba(255,255,255,0.06))'
+              }}
+            >
+              <DashRing style={{ width: 24, height: 24, color: 'var(--theme-primary, #a855f7)' }} />
+            </div>
+            <span className="story-bubble-label" style={{ opacity: 0.7 }}>Loading...</span>
+          </div>
         )}
 
         {/* ── 2. Friends' Stories ── */}

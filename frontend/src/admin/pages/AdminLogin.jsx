@@ -5,6 +5,7 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { getApiErrorMessage } from '../api/adminApi';
 import { adminToast } from '../components/AdminToaster';
+import { DashRing } from '@/components/dash-ring';
 
 export default function AdminLogin() {
   const { admin, login, verifyMfa } = useAdminAuth();
@@ -190,7 +191,7 @@ export default function AdminLogin() {
                 </div>
 
                 <button type="submit" className="admin-btn admin-btn--primary admin-btn--block" disabled={busy}>
-                  {busy ? <span className="admin-spinner" /> : <LockKeyhole />}
+                  {busy ? <DashRing style={{ width: 16, height: 16 }} /> : <LockKeyhole />}
                   {busy ? 'Signing in…' : 'Sign in securely'}
                 </button>
               </form>
@@ -225,7 +226,7 @@ export default function AdminLogin() {
                 </div>
 
                 <button type="submit" className="admin-btn admin-btn--primary admin-btn--block" disabled={busy || code.length < 6}>
-                  {busy ? <span className="admin-spinner" /> : <ShieldCheck />}
+                  {busy ? <DashRing style={{ width: 16, height: 16 }} /> : <ShieldCheck />}
                   {busy ? 'Verifying…' : 'Verify and continue'}
                 </button>
 

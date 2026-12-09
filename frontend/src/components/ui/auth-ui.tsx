@@ -7,6 +7,7 @@ import * as LabelPrimitive from "@radix-ui/react-label";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { DashRing } from "../dash-ring";
 
 export interface TypewriterProps {
   text: string | string[];
@@ -272,7 +273,14 @@ function SignInForm({ onSubmit, submitting = false, error }: SignInFormProps) {
           disabled={submitting}
         />
         <Button type="submit" variant="outline" className="mt-2" disabled={submitting}>
-          {submitting ? "Signing in..." : "Sign In"}
+          {submitting ? (
+            <span className="inline-flex items-center gap-2">
+              <DashRing className="size-4" />
+              <span>Signing in...</span>
+            </span>
+          ) : (
+            "Sign In"
+          )}
         </Button>
       </div>
     </form>
@@ -353,7 +361,14 @@ function SignUpForm({ onSubmit, submitting = false, error }: SignUpFormProps) {
           disabled={submitting}
         />
         <Button type="submit" variant="outline" className="mt-2" disabled={submitting}>
-          {submitting ? "Creating account..." : "Sign Up"}
+          {submitting ? (
+            <span className="inline-flex items-center gap-2">
+              <DashRing className="size-4" />
+              <span>Creating account...</span>
+            </span>
+          ) : (
+            "Sign Up"
+          )}
         </Button>
       </div>
     </form>

@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useAppearance } from '../../context/AppearanceContext';
 import api from '../../services/api';
+import { DashRing } from '../dash-ring';
 
 /* Shared style objects — all values from Design System tokens */
 const S = {
@@ -88,7 +89,12 @@ export default function WallpaperEditor() {
         <input type="file" ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} accept="image/*" />
         <div style={{ fontSize: 24 }}>🖼️</div>
         <div style={{ fontSize: 'var(--font-md)', fontWeight: 700, color: 'var(--color-text-bright)', marginTop: 4 }}>
-          {uploading ? '⏳ Uploading Wallpaper...' : 'Click to Upload Custom Wallpaper'}
+          {uploading ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <DashRing style={{ width: 16, height: 16 }} />
+              <span>Uploading Wallpaper...</span>
+            </span>
+          ) : 'Click to Upload Custom Wallpaper'}
         </div>
         <div style={{ fontSize: 'var(--font-xs)', color: 'var(--color-text-faint)', marginTop: 2 }}>
           Supports JPG, PNG, WEBP, AVIF (Max 10MB)

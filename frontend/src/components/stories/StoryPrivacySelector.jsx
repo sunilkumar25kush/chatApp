@@ -4,6 +4,7 @@ import UserAvatar from '../common/UserAvatar';
 import friendService from '../../services/friendService';
 import storyService from '../../services/storyService';
 import { toast } from '../../utils/toast';
+import { DashRing } from '../dash-ring';
 import './stories.css';
 
 /**
@@ -426,8 +427,9 @@ export default function StoryPrivacySelector({
               {/* Friends Scrollable List */}
               <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6, paddingRight: 4 }}>
                 {loadingFriends ? (
-                  <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted, #9ca3af)', fontSize: 13 }}>
-                    Loading friends...
+                  <div style={{ padding: '24px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, color: 'var(--text-muted, #9ca3af)', fontSize: 13 }}>
+                    <DashRing style={{ width: 24, height: 24, color: 'var(--theme-primary, #a78bfa)' }} />
+                    <span>Loading friends...</span>
                   </div>
                 ) : filteredFriends.length === 0 ? (
                   <div style={{ padding: '20px 0', textAlign: 'center', color: 'var(--text-muted, #9ca3af)', fontSize: 13 }}>

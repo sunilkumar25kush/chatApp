@@ -4,6 +4,7 @@ import friendService from '../services/friendService';
 import { socket } from '../services/socket';
 import { toast } from '../utils/toast';
 import UserAvatar from '../components/common/UserAvatar';
+import { DashRing } from '../components/dash-ring';
 
 export default function FriendsPage({ onStartChat, onBack }) {
 
@@ -452,9 +453,9 @@ export default function FriendsPage({ onStartChat, onBack }) {
             )}
 
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted, #9ca3af)' }}>
-                <div className="spinner" style={{ margin: '0 auto 16px', width: 32, height: 32, border: '3px solid var(--border-color, rgba(255,255,255,0.1))', borderTopColor: 'var(--theme-primary, #a78bfa)', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
-                Loading your friends...
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '60px 0', color: 'var(--text-muted, #9ca3af)' }}>
+                <DashRing style={{ width: 32, height: 32, color: 'var(--theme-primary, #a78bfa)' }} />
+                <span>Loading your friends...</span>
               </div>
             ) : friends.length === 0 ? (
               <div className="empty-friends-card" style={{ textAlign: 'center', padding: '60px 20px', background: 'var(--bg-input, rgba(255, 255, 255, 0.02))', border: '1px dashed var(--border-color, rgba(255, 255, 255, 0.1))', borderRadius: 16 }}>

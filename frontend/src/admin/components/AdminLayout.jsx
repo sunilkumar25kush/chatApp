@@ -10,6 +10,7 @@ import { roleLabel } from '../utils/format';
 import { adminToast } from './AdminToaster';
 import AdminSidebar from './AdminSidebar';
 import AdminCommandPalette, { recordRecentAdminPage } from './AdminCommandPalette';
+import { DashRing } from '@/components/dash-ring';
 
 const TITLE_MAP = [
   ['/admin/setup-mfa', 'Two-Factor Authentication', 'Secure your administrator account with TOTP'],
@@ -185,7 +186,7 @@ export default function AdminLayout() {
               aria-label="Sign out"
               title="Sign Out"
             >
-              {loggingOut ? <span className="admin-spinner" /> : <LogOut size={17} />}
+              {loggingOut ? <DashRing style={{ width: 17, height: 17 }} /> : <LogOut size={17} />}
             </button>
           </div>
         </header>

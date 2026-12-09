@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import api from '../../services/api';
 import { useWallpaper } from '../../context/WallpaperContext';
+import { DashRing } from '../dash-ring';
 
 export default function WallpaperUploader({ onUploaded }) {
   const { addCustomWallpaper, setGlobalWallpaper } = useWallpaper();
@@ -111,7 +112,12 @@ export default function WallpaperUploader({ onUploaded }) {
 
         <div style={{ fontSize: 32, marginBottom: 8 }}>🖼️</div>
         <p style={{ margin: 0, fontWeight: 600, color: '#f8fafc', fontSize: 14 }}>
-          {uploading ? 'Compressing & Uploading...' : 'Click or Drag & Drop Wallpaper'}
+          {uploading ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <DashRing style={{ width: 16, height: 16 }} />
+              <span>Compressing & Uploading...</span>
+            </span>
+          ) : 'Click or Drag & Drop Wallpaper'}
         </p>
         <span style={{ fontSize: 12, color: '#94a3b8', marginTop: 4, display: 'block' }}>
           Supports JPG, PNG, WEBP, AVIF, GIF (Max 10 MB)

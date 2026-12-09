@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
-import { SkeletonCallHistory } from '../components/SkeletonLoaders';
 import UserAvatar from '../components/common/UserAvatar';
+import { DashRing } from '../components/dash-ring';
 
 export default function CallHistoryPage() {
   const { user } = useAuth();
@@ -52,7 +52,10 @@ export default function CallHistoryPage() {
 
   if (loading) {
     return (
-      <SkeletonCallHistory />
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '64px 20px', color: 'var(--text-muted, #9ca3af)' }}>
+        <DashRing style={{ width: 32, height: 32, color: 'var(--theme-primary, #a78bfa)' }} />
+        <span style={{ fontSize: 14 }}>Loading call history...</span>
+      </div>
     );
   }
 

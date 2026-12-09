@@ -9,6 +9,7 @@ import { animateModalEnter } from '../../utils/animations';
 import toast from '../../utils/toast';
 import SpotlightCard from '../SpotlightCard';
 import '../SpotlightCard.css';
+import { DashRing } from '../dash-ring';
 
 export default function UserProfileModal({ targetUserId, onClose, initialRelationship = null }) {
   const { user: currentUser, updateLocalUser } = useAuth();
@@ -376,7 +377,7 @@ export default function UserProfileModal({ targetUserId, onClose, initialRelatio
       <div className="user-profile-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
         <div className="user-profile-modal">
           <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            <div style={{ width: 32, height: 32, border: '3px solid rgba(255,255,255,0.1)', borderTopColor: '#818cf8', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+            <DashRing style={{ width: 32, height: 32, color: '#818cf8' }} />
             <span>Loading Profile...</span>
           </div>
         </div>
@@ -642,16 +643,7 @@ export default function UserProfileModal({ targetUserId, onClose, initialRelatio
                       fontWeight: 500
                     }}
                   >
-                    <div
-                      style={{
-                        width: 14,
-                        height: 14,
-                        border: '2px solid rgba(255,255,255,0.2)',
-                        borderTopColor: 'var(--theme-primary, #a78bfa)',
-                        borderRadius: '50%',
-                        animation: 'spin 0.8s linear infinite'
-                      }}
-                    />
+                    <DashRing style={{ width: 14, height: 14, color: 'var(--theme-primary, #a78bfa)' }} />
                     <span>Checking...</span>
                   </span>
                 ) : (

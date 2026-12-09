@@ -5,6 +5,7 @@ import notificationService from '../services/notificationService';
 import { toast } from '../utils/toast';
 import { useTheme } from '../context/ThemeContext';
 import LineSidebar from './LineSidebar';
+import { DashRing } from './dash-ring';
 
 export default function NotificationsModal({
   isOpen,
@@ -332,19 +333,9 @@ export default function NotificationsModal({
           }}
         >
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--text-muted, #9ca3af)' }}>
-              <div
-                style={{
-                  width: 28,
-                  height: 28,
-                  border: '3px solid var(--border-color, rgba(255,255,255,0.1))',
-                  borderTopColor: 'var(--theme-primary, #a78bfa)',
-                  borderRadius: '50%',
-                  animation: 'spin 1s linear infinite',
-                  margin: '0 auto 12px'
-                }}
-              />
-              Loading notifications...
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '40px 0', color: 'var(--text-muted, #9ca3af)' }}>
+              <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
+              <span>Loading notifications...</span>
             </div>
           ) : displayedList.length === 0 ? (
             <div

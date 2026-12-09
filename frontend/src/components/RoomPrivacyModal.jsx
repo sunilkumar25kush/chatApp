@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { animateModalEnter } from '../utils/animations';
 import api from '../services/api';
+import { DashRing } from './dash-ring';
 
 export default function RoomPrivacyModal({ isOpen, onClose, room, currentUser, onRoomUpdated, onToast }) {
   const [loading, setLoading] = useState(false);
@@ -193,7 +194,12 @@ export default function RoomPrivacyModal({ isOpen, onClose, room, currentUser, o
                   disabled={loading}
                   style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', border: 'none' }}
                 >
-                  {loading ? 'Converting...' : '🌐 Convert to Public'}
+                  {loading ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <DashRing style={{ width: 14, height: 14 }} />
+                      <span>Converting...</span>
+                    </span>
+                  ) : '🌐 Convert to Public'}
                 </button>
               ) : confirmingPrivate ? (
                 <button
@@ -203,7 +209,12 @@ export default function RoomPrivacyModal({ isOpen, onClose, room, currentUser, o
                   disabled={loading}
                   style={{ background: '#ef4444', border: 'none', color: '#fff', fontWeight: 600 }}
                 >
-                  {loading ? 'Converting...' : '🔒 Confirm & Convert to Private'}
+                  {loading ? (
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <DashRing style={{ width: 14, height: 14 }} />
+                      <span>Converting...</span>
+                    </span>
+                  ) : '🔒 Confirm & Convert to Private'}
                 </button>
               ) : (
                 <button

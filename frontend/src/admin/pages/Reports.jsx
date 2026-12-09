@@ -7,6 +7,7 @@ import {
 } from '../components/ui';
 import { adminToast } from '../components/AdminToaster';
 import { formatDate, relativeTime } from '../utils/format';
+import { DashRing } from '@/components/dash-ring';
 
 const OPEN_STATUS = ['pending', 'under_review', 'escalated'];
 
@@ -350,7 +351,7 @@ export default function ReportsPage() {
           <>
             <button type="button" className="admin-btn" onClick={() => setResolveOpen(false)} disabled={busy}>Cancel</button>
             <button type="button" className={`admin-btn ${decision === 'resolved' ? 'admin-btn--primary' : 'admin-btn--danger'}`} onClick={submitResolve} disabled={busy}>
-              {busy ? <span className="admin-spinner" /> : null}
+              {busy ? <DashRing style={{ width: 16, height: 16 }} /> : null}
               {decision === 'resolved' ? 'Resolve' : 'Reject'}
             </button>
           </>

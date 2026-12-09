@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { animateModalEnter } from '../utils/animations';
 import api from '../services/api';
 import { socket } from '../services/socket';
+import { DashRing } from './dash-ring';
 
 export default function PrivateRoomPreviewModal({ isOpen, onClose, roomId, onEnterRoom, onToast }) {
   const [loading, setLoading] = useState(true);
@@ -145,8 +146,9 @@ export default function PrivateRoomPreviewModal({ isOpen, onClose, roomId, onEnt
           )}
 
           {loading ? (
-            <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading room preview...
+            <div style={{ padding: '30px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--text-muted)' }}>
+              <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
+              <span>Loading room preview...</span>
             </div>
           ) : preview ? (
             <>

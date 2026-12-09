@@ -7,6 +7,7 @@ import {
 } from '../components/ui';
 import { adminToast } from '../components/AdminToaster';
 import { formatDate } from '../utils/format';
+import { DashRing } from '@/components/dash-ring';
 
 const FORMAT_OPTIONS = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'txt', 'zip', 'rar', 'xlsx', 'webm', 'mp3', 'wav', 'm4a', 'ogg', 'mp4'];
 
@@ -108,10 +109,9 @@ export default function SettingsPage() {
     return (
       <>
         <PageHeader title="System settings" description="Platform configuration and feature flags." />
-        <div className="admin-grid admin-grid--2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div className="admin-card" key={index}><div className="admin-card__body"><Skeleton width="55%" height={16} /><div style={{ marginTop: 16 }}><Skeleton width="100%" height={38} /></div><div style={{ marginTop: 10 }}><Skeleton width="80%" height={38} /></div></div></div>
-          ))}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '64px 16px', color: 'var(--a-primary)' }}>
+          <DashRing style={{ width: 32, height: 32 }} />
+          <span className="admin-text-muted" style={{ fontSize: 13 }}>Loading system settings...</span>
         </div>
       </>
     );
@@ -128,7 +128,7 @@ export default function SettingsPage() {
           <>
             <button type="button" className="admin-btn" onClick={load} disabled={saving}><RefreshCw /> Reload</button>
             {canManage ? <button type="button" className="admin-btn" onClick={() => setResetOpen(true)} disabled={saving}><RotateCcw /> Reset</button> : null}
-            {canManage ? <button type="button" className="admin-btn admin-btn--primary" onClick={save} disabled={saving}>{saving ? <span className="admin-spinner" /> : <Save />} Save settings</button> : null}
+            {canManage ? <button type="button" className="admin-btn admin-btn--primary" onClick={save} disabled={saving}>{saving ? <DashRing style={{ width: 16, height: 16 }} /> : <Save />} Save settings</button> : null}
           </>
         )}
       />

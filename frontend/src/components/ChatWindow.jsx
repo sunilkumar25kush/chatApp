@@ -21,6 +21,7 @@ import { SkeletonMessageList } from './SkeletonLoaders';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
 import { getRoomCreatorLabel } from '../utils/roomUtils';
 import UserAvatar from './common/UserAvatar';
+import { DashRing } from './dash-ring';
 
 export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSidebar, onRoomUpdated }) {
   const { user } = useAuth();
@@ -1113,7 +1114,10 @@ export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSi
         )}
 
         {messagesLoading ? (
-          <SkeletonMessageList count={6} />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, flex: 1, minHeight: 220, color: 'var(--text-muted, #9ca3af)' }}>
+            <DashRing style={{ width: 32, height: 32, color: 'var(--theme-primary, #a78bfa)' }} />
+            <span style={{ fontSize: 13 }}>Loading messages...</span>
+          </div>
         ) : messagesError ? (
           <div className="messages-error" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
             <span style={{ fontSize: 28 }} aria-hidden="true">⚠️</span>
@@ -1670,10 +1674,8 @@ export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSi
 
         {/* Uploading indicator */}
         {uploadingFile && (
-          <div className="typing-indicator-inline">
-            <div className="dots-pulse">
-              <span className="dot"></span><span className="dot"></span><span className="dot"></span>
-            </div>
+          <div className="typing-indicator-inline" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <DashRing style={{ width: 15, height: 15, color: 'var(--theme-primary, #a78bfa)' }} />
             <span>Uploading attachment...</span>
           </div>
         )}

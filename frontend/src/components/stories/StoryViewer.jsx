@@ -5,6 +5,7 @@ import storyService from '../../services/storyService';
 import StoryPrivacySelector from './StoryPrivacySelector';
 import { socket } from '../../services/socket';
 import { toast } from '../../utils/toast';
+import { DashRing } from '../dash-ring';
 import './stories.css';
 
 function formatStoryTime(dateStr) {
@@ -458,7 +459,7 @@ export default function StoryViewer({
         <div className="story-media-container">
           {mediaLoading && !mediaError && (
             <div style={{ position: 'absolute', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(255,255,255,0.2)', borderTopColor: '#ffffff', animation: 'spin 0.8s linear infinite' }} />
+              <DashRing style={{ width: 34, height: 34, color: '#ffffff' }} />
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { animateModalEnter } from '../utils/animations';
 import api from '../services/api';
 import { socket } from '../services/socket';
 import UserAvatar from './common/UserAvatar';
+import { DashRing } from './dash-ring';
 
 export default function RoomJoinRequestsModal({ isOpen, onClose, roomId, roomName, onMemberAdded, onViewProfile, onToast }) {
   const [requests, setRequests] = useState([]);
@@ -132,8 +133,9 @@ export default function RoomJoinRequestsModal({ isOpen, onClose, roomId, roomNam
           )}
 
           {loading ? (
-            <div style={{ padding: '30px 0', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading pending requests...
+            <div style={{ padding: '30px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, color: 'var(--text-muted)' }}>
+              <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
+              <span>Loading pending requests...</span>
             </div>
           ) : requests.length === 0 ? (
             <div style={{ padding: '40px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>

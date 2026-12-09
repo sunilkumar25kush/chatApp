@@ -8,6 +8,7 @@ import {
 } from '../components/ui';
 import { adminToast } from '../components/AdminToaster';
 import { formatDate, formatNumber, relativeTime, roleLabel } from '../utils/format';
+import { DashRing } from '@/components/dash-ring';
 
 const EMPTY_FORM = { username: '', email: '', password: '', role: 'support', permissions: [], notes: '' };
 
@@ -292,7 +293,7 @@ export default function RolesPage() {
           <>
             <button type="button" className="admin-btn" onClick={() => setFormOpen(false)} disabled={busy}>Cancel</button>
             <button type="button" className="admin-btn admin-btn--primary" onClick={save} disabled={busy}>
-              {busy ? <span className="admin-spinner" /> : null}
+              {busy ? <DashRing style={{ width: 16, height: 16 }} /> : null}
               {editing ? 'Save changes' : 'Create administrator'}
             </button>
           </>
