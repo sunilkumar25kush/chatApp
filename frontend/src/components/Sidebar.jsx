@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
@@ -18,6 +19,7 @@ import AnimatedList from './AnimatedList';
 import api from '../services/api';
 import UserAvatar from './common/UserAvatar';
 import StoriesTray from './stories/StoriesTray';
+import { DashRing } from './dash-ring';
 import StoryPrivacySelector from './stories/StoryPrivacySelector';
 import storyService from '../services/storyService';
 
@@ -42,7 +44,15 @@ export default function Sidebar({
   onNavigateNotification
 }) {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const { resolvedMode, toggleTheme } = useTheme();
+
+  const handleLogout = useCallback(async () => {
+    setShowUserMenu(false);
+    setShowSettingsMenu(false);
+    await logout();
+    navigate('/login', { replace: true });
+  }, [logout, navigate]);
   const isLight = resolvedMode === 'light' || (typeof document !== 'undefined' && (
     document.body?.classList.contains('theme-light') ||
     document.documentElement?.classList.contains('theme-light') ||
@@ -288,8 +298,8 @@ export default function Sidebar({
     {
       id: 'header',
       type: 'header',
-      title: user?.username || 'My Account',
-      description: user?.email || 'user@xmpp.net',
+      title: user?.username || 'Signed out',
+      description: user?.email || '',
       publicId: user?.publicId
     },
     {
@@ -340,9 +350,9 @@ export default function Sidebar({
       title: 'Logout',
       description: 'Sign out of your account',
       isDanger: true,
-      action: logout
+      action: handleLogout
     }
-  ], [user, logout, resolvedMode, toggleTheme]);
+  ], [user, handleLogout, resolvedMode, toggleTheme]);
 
   const settingsMenuItems = useMemo(() => [
     {
@@ -412,12 +422,9 @@ export default function Sidebar({
       title: 'Logout',
       description: 'Sign out of your account',
       isDanger: true,
-      action: () => {
-        setShowSettingsMenu(false);
-        logout();
-      }
+      action: handleLogout
     }
-  ], [onOpenJoinModal, onOpenCreateModal, resolvedMode, logout]);
+  ], [onOpenJoinModal, onOpenCreateModal, resolvedMode, handleLogout]);
 
   const chatItems = useMemo(() => {
     const list = [];
@@ -560,7 +567,7 @@ export default function Sidebar({
                           <svg viewBox="0 0 100 100" className="avatar-svg" aria-hidden="true">
                               <rect width="100" height="100" rx="50" fill="transparent" />
                               <text x="50" y="60" fontSize="40" fontWeight="600" fill="#ffffff" textAnchor="middle">
-                                {getUserInitials(user?.username || 'Chatter')}
+                                {getUserInitials(user?.username || '?')}
                               </text>
                           </svg>
                         )}
@@ -875,10 +882,9 @@ export default function Sidebar({
 
             {roomsLoading ? (
               <div className="chat-list" data-lenis-prevent role="listbox" aria-label="Conversations List">
-                <div className="chat-list-skeleton" style={{ padding: 8 }}>
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <SkeletonChatItem key={i} />
-                  ))}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '48px 16px', color: 'var(--text-muted, #9ca3af)' }}>
+                  <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
+                  <span style={{ fontSize: 13 }}>Loading conversations...</span>
                 </div>
               </div>
             ) : chatItems.length === 0 ? (

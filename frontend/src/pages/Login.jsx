@@ -67,8 +67,8 @@ export default function Login() {
       if (result.success) {
         toast.success('Welcome back!', { description: 'Logged in successfully.' });
         navigate(redirectPath, { replace: true });
-      } else if (result.error) {
-        toast.error('Login Failed', { description: result.error });
+      } else if (result.message || result.error) {
+        toast.error('Login Failed', { description: result.message || result.error });
       }
     } finally {
       setSubmitting(false);

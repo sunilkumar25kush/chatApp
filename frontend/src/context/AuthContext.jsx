@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
         // No active session on server
         setUser(null);
         localStorage.removeItem('user');
+        localStorage.removeItem('token');
       }
       setLoading(false);
     };
@@ -75,12 +76,12 @@ export function AuthProvider({ children }) {
   };
 
   // Logout user
-  const logout = () => {
-    // Inform server to clear cookie
+  const logout = async () => {
+    // Inform server to clear cookie before clearing local state/storage
     try {
-      api.post('/auth/logout');
+      await api.post('/auth/logout');
     } catch (err) {
-      // ignore
+      // ignore network/session errors during logout cleanup
     }
     localStorage.removeItem('user');
     localStorage.removeItem('token');

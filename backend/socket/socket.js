@@ -90,12 +90,7 @@ const initSocket = (server) => {
       }
 
       if (!token) {
-        // Allow unauthenticated sockets in dev only (memory mode / local testing)
-        if (process.env.NODE_ENV === 'production') {
-          return next(new Error('Authentication required'));
-        }
-        socket.user = null;
-        return next();
+        return next(new Error('Authentication required'));
       }
 
       const decoded = jwt.verify(token, getJwtSecret());
@@ -123,19 +118,10 @@ const initSocket = (server) => {
           return next();
         }
       }
-      // Valid token but unknown user → reject in production
-      if (process.env.NODE_ENV === 'production') {
-        return next(new Error('User not found'));
-      }
-      socket.user = { id: decoded.id, username: 'Chatter', email: 'user@chatroom.com' };
-      return next();
+      return next(new Error('User not found'));
     } catch (err) {
       logger.warn(`[Socket Auth] ${err.message}`);
-      if (process.env.NODE_ENV === 'production') {
-        return next(new Error('Authentication failed'));
-      }
-      socket.user = null;
-      return next();
+      return next(new Error('Authentication failed'));
     }
   });
 

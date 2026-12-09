@@ -97,6 +97,7 @@ export const connectSocket = (token) => {
  */
 export const disconnectSocket = () => {
   activeRoomIds.clear();
+  socket.auth = {};
   if (socket.connected) {
     socket.disconnect();
   }

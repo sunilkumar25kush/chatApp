@@ -16,9 +16,9 @@ export default function Navbar() {
     setAvatarError(false);
   }, [user?.avatar]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
   };
 
   const displayName = user?.fullName || user?.username || user?.email || 'User';
