@@ -271,7 +271,14 @@ export default function Login() {
                   shape="pill"
                   text="signin_with"
                   size="large"
-                  width="100%"
+                  logo_alignment="center"
+                  containerProps={{
+                    style: {
+                      display: 'flex',
+                      justifyContent: 'center',
+                      width: '100%'
+                    }
+                  }}
                 />
               </div>
             </form>
