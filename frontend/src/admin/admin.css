@@ -1624,6 +1624,57 @@ body .admin-root .admin-btn--danger:hover:not(:disabled) {
   gap: 14px;
 }
 
+.admin-login__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  color: var(--a-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.admin-login__divider::before,
+.admin-login__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--a-border);
+}
+
+.admin-login__google {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.admin-login__google > div {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.admin-login__google > div > div,
+.admin-login__google .S9gUrf-YoZ4jf {
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: auto !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.admin-login__google iframe {
+  max-width: 100% !important;
+}
+
 .admin-login__meta {
   margin-top: 20px;
   padding-top: 16px;

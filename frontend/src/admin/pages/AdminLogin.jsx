@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LockKeyhole, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { getApiErrorMessage } from '../api/adminApi';
 import { adminToast } from '../components/AdminToaster';
 import { DashRing } from '@/components/dash-ring';
 
+const ALLOWED_ADMIN_EMAIL = 'sunilkumar25@navgurukul.org';
+
 export default function AdminLogin() {
-  const { admin, login, verifyMfa } = useAdminAuth();
+  const { admin, login, loginWithGoogle, verifyMfa } = useAdminAuth();
   const { theme, toggleTheme } = useAdminTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -34,9 +37,17 @@ export default function AdminLogin() {
   const handlePasswordSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail !== ALLOWED_ADMIN_EMAIL) {
+      const message = 'Access denied. Only the authorized administrator Gmail can sign in.';
+      setError(message);
+      adminToast.error(message);
+      return;
+    }
+
     setBusy(true);
     try {
-      const result = await login(email.trim(), password);
+      const result = await login(normalizedEmail, password);
       if (result.mfaRequired) {
         setChallengeToken(result.challengeToken);
         adminToast.info('Enter the code from your authenticator app');
@@ -46,6 +57,34 @@ export default function AdminLogin() {
       }
     } catch (requestError) {
       const message = getApiErrorMessage(requestError, 'Unable to sign in');
+      setError(message);
+      adminToast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    const idToken = credentialResponse?.credential;
+    if (!idToken) {
+      const message = 'Google sign-in failed. No credential returned.';
+      setError(message);
+      adminToast.error(message);
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const result = await loginWithGoogle(idToken);
+      if (result.mfaRequired) {
+        setChallengeToken(result.challengeToken);
+        adminToast.info('Enter the code from your authenticator app');
+      } else {
+        adminToast.success('Signed in with Google');
+        navigate(destination, { replace: true });
+      }
+    } catch (requestError) {
+      const message = getApiErrorMessage(requestError, 'Google sign-in is restricted to the authorized administrator.');
       setError(message);
       adminToast.error(message);
     } finally {
@@ -138,7 +177,7 @@ export default function AdminLogin() {
                       autoComplete="username"
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}
-                      placeholder="admin@example.com"
+                      placeholder="sunilkumar25@navgurukul.org"
                       required
                     />
                   </div>
@@ -195,6 +234,33 @@ export default function AdminLogin() {
                   {busy ? 'Signing in…' : 'Sign in securely'}
                 </button>
               </form>
+
+              <div className="admin-login__divider" aria-hidden="true">
+                <span>or continue with</span>
+              </div>
+
+              <div className="admin-login__google">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={() => {
+                    const message = 'Google Sign-In failed. Please try again.';
+                    setError(message);
+                    adminToast.error(message);
+                  }}
+                  theme={theme === 'dark' ? 'filled_black' : 'outline'}
+                  shape="pill"
+                  text="signin_with"
+                  size="large"
+                  logo_alignment="center"
+                  containerProps={{
+                    style: {
+                      display: 'flex',
+                      justifyContent: 'center',
+                      width: '100%'
+                    }
+                  }}
+                />
+              </div>
 
               <div className="admin-login__meta">
                 Failed attempts are rate limited and recorded. Sessions expire after 8 hours and can be
