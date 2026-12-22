@@ -20,5 +20,6 @@ const clientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
 const redirectUri = process.env.GOOGLE_REDIRECT_URI || '';
 
 const oauth2Client = new OAuth2Client(clientId, clientSecret, redirectUri);
+oauth2Client.defaultAudience = clientId;
 
 module.exports = oauth2Client;

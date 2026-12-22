@@ -1,7 +1,9 @@
 const Admin = require('../models/Admin');
+const oauth2Client = require('../config/google');
 const { recordAudit } = require('../services/adminAuditService');
 const { signAdminToken, verifyAdminToken } = require('../middleware/adminAuth');
 const { sanitizeAdmin } = require('../utils/adminPermissions');
+const { isAllowedAdminEmail, ensurePrimaryAdmin } = require('../services/adminSeedService');
 const { getClientIp, isEmail, validateAdminPassword, requireString } = require('../utils/adminValidation');
 const { generateSecret, verifyTotp, buildOtpauthUrl } = require('../utils/totp');
 
@@ -15,7 +17,7 @@ const pushLoginHistory = (entry) => ({
   $push: { loginHistory: { $each: [entry], $slice: -20 } }
 });
 
-const finalizeLogin = async (req, res, adminDoc) => {
+const finalizeLogin = async (req, res, adminDoc, authMethod = 'password') => {
   const ip = getIp(req);
   const userAgent = getUserAgent(req);
   const admin = await Admin.findByIdAndUpdate(
@@ -27,7 +29,7 @@ const finalizeLogin = async (req, res, adminDoc) => {
         lastLoginAt: new Date(),
         lastLoginIp: ip
       },
-      ...pushLoginHistory({ at: new Date(), ip, userAgent, success: true, reason: 'password' })
+      ...pushLoginHistory({ at: new Date(), ip, userAgent, success: true, reason: authMethod })
     },
     { new: true }
   );
@@ -39,7 +41,7 @@ const finalizeLogin = async (req, res, adminDoc) => {
     action: 'admin.login',
     targetType: 'admin',
     targetId: admin._id.toString(),
-    metadata: { mfa: admin.mfaEnabled }
+    metadata: { mfa: admin.mfaEnabled, method: authMethod }
   });
 
   return res.json({
@@ -64,6 +66,24 @@ const loginAdmin = async (req, res, next) => {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
+    if (!isAllowedAdminEmail(normalizedEmail)) {
+      await recordAudit({
+        req,
+        admin: null,
+        action: 'admin.login.failed',
+        targetType: 'admin',
+        targetId: normalizedEmail,
+        outcome: 'failure',
+        metadata: { reason: 'unauthorized_admin_email' }
+      });
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Only the authorized administrator Gmail can sign in.'
+      });
+    }
+
+    await ensurePrimaryAdmin();
+
     const ip = getIp(req);
     const userAgent = getUserAgent(req);
     const admin = await Admin.findOne({ email: normalizedEmail }).select('+passwordHash +mfaSecret +pendingMfaSecret');
@@ -153,6 +173,103 @@ const loginAdmin = async (req, res, next) => {
 };
 
 /**
+ * POST /api/admin/auth/google
+ */
+const googleLoginAdmin = async (req, res, next) => {
+  try {
+    const { idToken } = req.body || {};
+    if (!idToken) {
+      return res.status(400).json({ success: false, message: 'Google ID token is required' });
+    }
+
+    let payload;
+    try {
+      const ticket = await oauth2Client.verifyIdToken({
+        idToken,
+        audience: process.env.GOOGLE_CLIENT_ID || oauth2Client.defaultAudience
+      });
+      payload = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ success: false, message: 'Invalid or expired Google credential' });
+    }
+
+    if (!payload || !payload.email || payload.email_verified !== true) {
+      return res.status(401).json({ success: false, message: 'Verified Google email is required' });
+    }
+
+    const normalizedEmail = String(payload.email).trim().toLowerCase();
+    if (!isAllowedAdminEmail(normalizedEmail)) {
+      await recordAudit({
+        req,
+        admin: null,
+        action: 'admin.login.failed',
+        targetType: 'admin',
+        targetId: normalizedEmail,
+        outcome: 'failure',
+        metadata: { reason: 'unauthorized_google_email' }
+      });
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Only the authorized administrator Gmail can sign in.'
+      });
+    }
+
+    await ensurePrimaryAdmin();
+    const admin = await Admin.findOne({ email: normalizedEmail }).select('+mfaSecret +pendingMfaSecret');
+    if (!admin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Authorized administrator account could not be loaded.'
+      });
+    }
+
+    if (admin.isLocked()) {
+      await recordAudit({
+        req,
+        admin,
+        action: 'admin.login.locked',
+        targetType: 'admin',
+        targetId: admin._id.toString(),
+        outcome: 'failure',
+        metadata: { method: 'google' }
+      });
+      return res.status(429).json({
+        success: false,
+        message: 'Too many failed attempts. Please try again later.',
+        retryAfterMinutes: Math.ceil((admin.lockUntil.getTime() - Date.now()) / 60000)
+      });
+    }
+
+    if (admin.status !== 'active') {
+      await recordAudit({
+        req,
+        admin,
+        action: 'admin.login.failed',
+        targetType: 'admin',
+        targetId: admin._id.toString(),
+        outcome: 'failure',
+        metadata: { reason: 'suspended', method: 'google' }
+      });
+      return res.status(403).json({ success: false, message: 'This admin account is suspended' });
+    }
+
+    if (admin.mfaEnabled) {
+      const challengeToken = signAdminToken(admin, { purpose: 'mfa', expiresIn: '5m' });
+      return res.json({
+        success: true,
+        mfaRequired: true,
+        challengeToken,
+        message: 'Enter the 6-digit code from your authenticator app'
+      });
+    }
+
+    return finalizeLogin(req, res, admin, 'google');
+  } catch (error) {
+    return next(error);
+  }
+};
+
+/**
  * POST /api/admin/auth/mfa
  */
 const verifyMfaChallenge = async (req, res, next) => {
@@ -173,7 +290,7 @@ const verifyMfaChallenge = async (req, res, next) => {
     }
 
     const admin = await Admin.findById(decoded.id).select('+mfaSecret +passwordHash');
-    if (!admin || admin.status !== 'active' || (decoded.sv || 0) !== (admin.sessionVersion || 0)) {
+    if (!admin || !isAllowedAdminEmail(admin.email) || admin.status !== 'active' || (decoded.sv || 0) !== (admin.sessionVersion || 0)) {
       return res.status(401).json({ success: false, message: 'MFA challenge is no longer valid' });
     }
     if (admin.isLocked()) {
@@ -416,6 +533,7 @@ const updateOwnProfile = async (req, res, next) => {
 
 module.exports = {
   loginAdmin,
+  googleLoginAdmin,
   verifyMfaChallenge,
   getMe,
   logoutAdmin,

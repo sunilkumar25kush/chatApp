@@ -12,6 +12,7 @@ const { initSocket } = require('./socket/socket');
 const apiRoutes = require('./routes');
 const { errorHandler, notFoundHandler } = require('./middleware/errorMiddleware');
 const { startAnnouncementScheduler, stopAnnouncementScheduler } = require('./services/announcementScheduler');
+const { ensurePrimaryAdmin } = require('./services/adminSeedService');
 const logger = require('./utils/logger');
 
 const app = express();
@@ -164,6 +165,9 @@ const startServer = async ({ port = PORT, withDatabase = true } = {}) => {
 
   if (withDatabase) {
     await connectDB();
+    await ensurePrimaryAdmin().catch((err) => {
+      logger.warn(`[AdminSeed] Could not ensure primary admin: ${err.message}`);
+    });
     startAnnouncementScheduler();
   }
 

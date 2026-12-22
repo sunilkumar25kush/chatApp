@@ -53,6 +53,7 @@ router.use(requireDatabase);
 
 // ── Public admin auth ────────────────────────────────────────────────
 router.post('/auth/login', adminLoginLimiter, adminAuthController.loginAdmin);
+router.post('/auth/google', adminLoginLimiter, adminAuthController.googleLoginAdmin);
 router.post('/auth/mfa', adminMfaLimiter, adminAuthController.verifyMfaChallenge);
 
 // Everything below requires a valid, versioned admin JWT.

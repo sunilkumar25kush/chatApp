@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Admin = require('../models/Admin');
 const { getEffectivePermissions, hasPermission, sanitizeAdmin } = require('../utils/adminPermissions');
 const { recordAudit } = require('../services/adminAuditService');
+const { isAllowedAdminEmail } = require('../services/adminSeedService');
 const logger = require('../utils/logger');
 
 const getAdminJwtSecret = () => {
@@ -62,15 +63,6 @@ const adminProtect = async (req, res, next) => {
 
     const token = extractBearer(req);
     if (!token) {
-      if (process.env.NODE_ENV !== 'production') {
-        let devAdmin = await Admin.findOne({ role: 'super_admin' });
-        if (!devAdmin) devAdmin = await Admin.findOne();
-        if (devAdmin) {
-          req.admin = devAdmin;
-          req.adminPermissions = getEffectivePermissions(devAdmin);
-          return next();
-        }
-      }
       return res.status(401).json({ success: false, message: 'Admin authentication required' });
     }
 
@@ -78,15 +70,6 @@ const adminProtect = async (req, res, next) => {
     try {
       decoded = verifyAdminToken(token);
     } catch (err) {
-      if (process.env.NODE_ENV !== 'production') {
-        let devAdmin = await Admin.findOne({ role: 'super_admin' });
-        if (!devAdmin) devAdmin = await Admin.findOne();
-        if (devAdmin) {
-          req.admin = devAdmin;
-          req.adminPermissions = getEffectivePermissions(devAdmin);
-          return next();
-        }
-      }
       return res.status(401).json({ success: false, message: 'Admin session is invalid or expired' });
     }
 
@@ -97,6 +80,12 @@ const adminProtect = async (req, res, next) => {
     const admin = await Admin.findById(decoded.id);
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Admin account not found' });
+    }
+    if (!isAllowedAdminEmail(admin.email)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access restricted. Only the authorized administrator account is allowed.'
+      });
     }
     if (admin.status !== 'active') {
       return res.status(403).json({ success: false, message: 'Admin account is suspended' });
