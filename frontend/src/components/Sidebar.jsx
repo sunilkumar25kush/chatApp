@@ -1,27 +1,27 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { toast } from '../utils/toast';
-import UserProfileModal from './profile/UserProfileModal';
-import StatusPickerModal from './profile/StatusPickerModal';
-import ThemeSettingsModal from './profile/ThemeSettingsModal';
-import AppearanceStudioModal from './appearance/AppearanceStudioModal';
-import { SkeletonChatItem } from './SkeletonLoaders';
 import '../styles/gajim/gajim-provided.css'; // Import the new Gajim styles
 import { getRoomCreatorLabel } from '../utils/roomUtils';
 import friendService from '../services/friendService';
 import notificationService from '../services/notificationService';
-import NotificationsModal from './NotificationsModal';
 import { socket } from '../services/socket';
 import AnimatedList from './AnimatedList';
 import api from '../services/api';
 import UserAvatar from './common/UserAvatar';
 import StoriesTray from './stories/StoriesTray';
 import { DashRing } from './dash-ring';
-import StoryPrivacySelector from './stories/StoryPrivacySelector';
 import storyService from '../services/storyService';
+
+const UserProfileModal = lazy(() => import('./profile/UserProfileModal'));
+const StatusPickerModal = lazy(() => import('./profile/StatusPickerModal'));
+const ThemeSettingsModal = lazy(() => import('./profile/ThemeSettingsModal'));
+const AppearanceStudioModal = lazy(() => import('./appearance/AppearanceStudioModal'));
+const NotificationsModal = lazy(() => import('./NotificationsModal'));
+const StoryPrivacySelector = lazy(() => import('./stories/StoryPrivacySelector'));
 
 export default function Sidebar({
   activeTab = 'chats',
@@ -523,596 +523,611 @@ export default function Sidebar({
   };
 
   return (
-      <>
-        {/* Mobile Backdrop */}
-        {isMobileSidebarOpen && (
-          <div 
-            className="sidebar-backdrop visible"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-
+    <>
+      {/* Mobile Backdrop */}
+      {isMobileSidebarOpen && (
         <div
-          className="gajim-sidebar-container"
-          style={{
-            display: 'flex',
-            height: '100%',
-          }}
-        >
-          {/* ========================================================= */}
-          {/* 1. LEFT SIDEBAR                                          */}
-          {/* ========================================================= */}
-          <aside className="left-sidebar" aria-label="Main Navigation">
-            {/* User Profile & Presence section */}
-            <div className="sidebar-user-profile" ref={userMenuRef}>
-                <div 
-                  className="avatar-container" 
-                  tabIndex="0" 
-                  role="button" 
-                  aria-haspopup="true" 
-                  aria-expanded={showUserMenu} 
-                  aria-label="User Profile & Presence Status"
-                  onClick={() => setShowUserMenu(!showUserMenu)}
-                >
-                    <div className="avatar avatar-md" style={{ background: 'var(--theme-primary)' }}>
-                        {user?.avatar && !userAvatarError ? (
-                          <img
-                            src={user.avatar}
-                            alt=""
-                            referrerPolicy="no-referrer"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', display: 'block' }}
-                            onError={() => setUserAvatarError(true)}
-                          />
-                        ) : (
-                          <svg viewBox="0 0 100 100" className="avatar-svg" aria-hidden="true">
-                              <rect width="100" height="100" rx="50" fill="transparent" />
-                              <text x="50" y="60" fontSize="40" fontWeight="600" fill="#ffffff" textAnchor="middle">
-                                {getUserInitials(user?.username || '?')}
-                              </text>
-                          </svg>
-                        )}
+          className="sidebar-backdrop visible"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        />
+      )}
+
+      <div
+        className="gajim-sidebar-container"
+        style={{
+          display: 'flex',
+          height: '100%',
+        }}
+      >
+        {/* ========================================================= */}
+        {/* 1. LEFT SIDEBAR                                          */}
+        {/* ========================================================= */}
+        <aside className="left-sidebar" aria-label="Main Navigation">
+          {/* User Profile & Presence section */}
+          <div className="sidebar-user-profile" ref={userMenuRef}>
+            <div
+              className="avatar-container"
+              tabIndex="0"
+              role="button"
+              aria-haspopup="true"
+              aria-expanded={showUserMenu}
+              aria-label="User Profile & Presence Status"
+              onClick={() => setShowUserMenu(!showUserMenu)}
+            >
+              <div className="avatar avatar-md" style={{ background: 'var(--theme-primary)' }}>
+                {user?.avatar && !userAvatarError ? (
+                  <img
+                    src={user.avatar}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', display: 'block' }}
+                    onError={() => setUserAvatarError(true)}
+                  />
+                ) : (
+                  <svg viewBox="0 0 100 100" className="avatar-svg" aria-hidden="true">
+                    <rect width="100" height="100" rx="50" fill="transparent" />
+                    <text x="50" y="60" fontSize="40" fontWeight="600" fill="#ffffff" textAnchor="middle">
+                      {getUserInitials(user?.username || '?')}
+                    </text>
+                  </svg>
+                )}
+              </div>
+              <span className="status-indicator status-online" title="Status: Online"></span>
+            </div>
+
+            {/* Presence Dropdown Menu */}
+            {showUserMenu && (
+              <AnimatedList
+                className="presence-dropdown active"
+                ariaLabel="Account actions"
+                items={presenceMenuItems}
+                onItemSelect={(item) => item?.action?.()}
+                theme={isLight ? 'light' : 'dark'}
+                width={230}
+                maxHeight={220}
+                radius={10}
+                gap={2}
+                frame={false}
+                showGradients={false}
+                animation="pop"
+                stagger={0.03}
+                renderItem={(item) => (
+                  item.type === 'header' ? (
+                    <div className="presence-header" style={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', cursor: 'default', position: 'relative', zIndex: 2 }}>
+                      <span className="user-display-name">{item.title}</span>
+                      <span className="user-jid">{item.description}</span>
+                      {item.publicId && (
+                        <span className="user-public-id" style={{ fontSize: '11px', color: 'var(--color-primary, var(--theme-primary, #F0882C))', fontFamily: 'monospace', fontWeight: 700, marginTop: '2px' }}>
+                          ID: {item.publicId}
+                        </span>
+                      )}
                     </div>
-                    <span className="status-indicator status-online" title="Status: Online"></span>
-                </div>
-
-                {/* Presence Dropdown Menu */}
-                {showUserMenu && (
-                  <AnimatedList
-                    className="presence-dropdown active"
-                    items={presenceMenuItems}
-                    onItemSelect={(item) => item?.action?.()}
-                    theme={isLight ? 'light' : 'dark'}
-                    width={230}
-                    maxHeight={220}
-                    radius={10}
-                    gap={2}
-                    frame={false}
-                    showGradients={false}
-                    animation="pop"
-                    stagger={0.03}
-                    renderItem={(item) => (
-                      item.type === 'header' ? (
-                        <div className="presence-header" style={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', cursor: 'default', position: 'relative', zIndex: 2 }}>
-                          <span className="user-display-name">{item.title}</span>
-                          <span className="user-jid">{item.description}</span>
-                          {item.publicId && (
-                            <span className="user-public-id" style={{ fontSize: '11px', color: 'var(--color-primary, var(--theme-primary, #F0882C))', fontFamily: 'monospace', fontWeight: 700, marginTop: '2px' }}>
-                              ID: {item.publicId}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', position: 'relative', zIndex: 2 }}>
-                          <span className="presence-icon" style={{ fontSize: 15, lineHeight: 1 }}>{item.icon}</span>
-                          <span 
-                            className={`presence-label ${item.isDanger ? 'presence-label-danger' : ''}`} 
-                            style={{ 
-                              fontSize: 13, 
-                              fontWeight: 500, 
-                              color: item.isDanger ? 'var(--color-error, #dc2626)' : 'inherit' 
-                            }}
-                          >
-                            {item.title}
-                          </span>
-                        </div>
-                      )
-                    )}
-                  />
-                )}
-            </div>
-
-            {/* Primary Navigation Icons */}
-            <nav className="sidebar-nav" aria-label="Primary Features">
-                <button 
-                  className={`nav-item ${(activeTab === 'all' || activeTab === 'joined' || activeTab === 'public' || activeTab === 'private' || activeTab === 'rooms') ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('all')} 
-                  title="Rooms" 
-                  aria-label="Rooms" 
-                  aria-selected={activeTab === 'joined'} 
-                  role="tab"
-                >
-                    <svg className="icon bi bi-people-fill" viewBox="0 0 16 16" fill="currentColor"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5"/></svg>
-                    <span className="tooltip">Rooms</span>
-                </button>
-                <button 
-                  className={`nav-item ${activeTab === 'friends' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('friends')} 
-                  title="Friends" 
-                  aria-label="Friends" 
-                  aria-selected={activeTab === 'friends'} 
-                  role="tab"
-                  style={{ position: 'relative' }}
-                >
-                    <svg className="icon bi bi-person-heart" viewBox="0 0 16 16" fill="currentColor">
-                      <path d="M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-9 8c0 1 1 1 1 1h10s1 0 1-1-1-4-6-4-6 3-6 4m13.5-8.09c1.387-1.425 4.855 1.07 0 4.277-4.854-3.207-1.387-5.702 0-4.276Z"/>
-                    </svg>
-                    {pendingFriendCount > 0 && (
-                      <span style={{
-                        position: 'absolute',
-                        top: 2,
-                        right: 2,
-                        background: '#ef4444',
-                        color: '#fff',
-                        fontSize: 10,
-                        fontWeight: 700,
-                        minWidth: 16,
-                        height: 16,
-                        borderRadius: 8,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0 4px',
-                        border: '2px solid var(--theme-sidebar-bg, #1a1c23)'
-                      }}>
-                        {pendingFriendCount}
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', position: 'relative', zIndex: 2 }}>
+                      <span className="presence-icon" style={{ fontSize: 15, lineHeight: 1 }}>{item.icon}</span>
+                      <span
+                        className={`presence-label ${item.isDanger ? 'presence-label-danger' : ''}`}
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 500,
+                          color: item.isDanger ? 'var(--color-error, #dc2626)' : 'inherit'
+                        }}
+                      >
+                        {item.title}
                       </span>
-                    )}
-                    <span className="tooltip">Friends</span>
-                </button>
-                <button 
-                  className={`nav-item ${activeTab === 'status' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('status')} 
-                  title="Status & Stories" 
-                  aria-label="Status & Stories" 
-                  aria-selected={activeTab === 'status'} 
-                  role="tab"
-                >
-                    <svg className="icon bi bi-record-circle" viewBox="0 0 16 16" fill="currentColor">
-                      <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
-                      <path d="M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
-                    </svg>
-                    <span className="tooltip">Status</span>
-                </button>
-                <button 
-                  className={`nav-item ${activeTab === 'calls' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('calls')} 
-                  title="Calls" 
-                  aria-label="Calls" 
-                  aria-selected={activeTab === 'calls'} 
-                  role="tab"
-                >
-                    <svg className="icon bi bi-telephone-fill" viewBox="0 0 16 16" fill="currentColor"><path fillRule="evenodd" d="M1.885.511a1.745 1.745 0 0 1 2.61.163L6.29 2.98c.329.423.445.974.315 1.494l-.547 2.19a.68.68 0 0 0 .178.643l2.457 2.457a.68.68 0 0 0 .644.178l2.189-.547a1.75 1.75 0 0 1 1.494.315l2.306 1.794c.829.645.905 1.87.163 2.611l-1.034 1.034c-.74.74-1.846 1.065-2.877.702a18.6 18.6 0 0 1-7.01-4.42 18.6 18.6 0 0 1-4.42-7.009c-.362-1.03-.037-2.137.703-2.877z"/></svg>
-                    <span className="tooltip">Calls</span>
-                </button>
-                <button 
-                  className={`nav-item ${isNotificationsOpen ? 'active' : ''}`} 
-                  onClick={() => setIsNotificationsOpen(true)} 
-                  title="Notifications" 
-                  aria-label="Notifications" 
-                  style={{ position: 'relative' }}
-                >
-                    <svg className="icon bi bi-bell-fill" viewBox="0 0 16 16" fill="currentColor">
-                      <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/>
-                    </svg>
-                    {unreadNotificationsCount > 0 && (
-                      <span style={{
-                        position: 'absolute',
-                        top: 2,
-                        right: 2,
-                        background: '#ef4444',
-                        color: '#fff',
-                        fontSize: 10,
-                        fontWeight: 700,
-                        minWidth: 16,
-                        height: 16,
-                        borderRadius: 8,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0 4px',
-                        border: '2px solid var(--theme-sidebar-bg, #1a1c23)'
-                      }}>
-                        {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
-                      </span>
-                    )}
-                    <span className="tooltip">Notifications</span>
-                </button>
-            </nav>
-
-            {/* Bottom Utilities */}
-            <div className="sidebar-footer" ref={settingsMenuRef} style={{ position: 'relative' }}>
-                <button
-                  className={`nav-item ${showSettingsMenu ? 'active' : ''}`}
-                  onClick={() => setShowSettingsMenu(!showSettingsMenu)}
-                  title="Settings"
-                  aria-label="Open Settings"
-                  aria-haspopup="true"
-                  aria-expanded={showSettingsMenu}
-                >
-                    <svg className="icon bi bi-gear-fill" viewBox="0 0 16 16" fill="currentColor"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/></svg>
-                    <span className="tooltip">Settings</span>
-                </button>
-
-                {/* Bottom Left Settings Dropdown */}
-                {showSettingsMenu && (
-                  <AnimatedList
-                    className="presence-dropdown active settings-dropdown"
-                    items={settingsMenuItems}
-                    onItemSelect={(item) => item?.action?.()}
-                    theme={isLight ? 'light' : 'dark'}
-                    width={230}
-                    maxHeight={260}
-                    radius={12}
-                    gap={2}
-                    frame={false}
-                    showGradients={false}
-                    animation="pop"
-                    stagger={0.03}
-                    renderItem={(item) => (
-                      item.type === 'header' ? (
-                        <div className="presence-header" style={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', cursor: 'default', position: 'relative', zIndex: 2 }}>
-                          <span className="user-display-name">{item.title}</span>
-                          <span className="user-jid">{item.description}</span>
-                        </div>
-                      ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', position: 'relative', zIndex: 2 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <span className="presence-icon" style={{ fontSize: 15, lineHeight: 1 }}>{item.icon}</span>
-                            <span 
-                              className={`presence-label ${item.isDanger ? 'presence-label-danger' : ''}`} 
-                              style={{ 
-                                fontSize: 13, 
-                                fontWeight: 500, 
-                                color: item.isDanger ? 'var(--color-error, #dc2626)' : 'inherit' 
-                              }}
-                            >
-                              {item.title}
-                            </span>
-                          </div>
-                          {item.badge && (
-                            <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: 'rgba(240, 136, 44, 0.18)', color: 'var(--color-primary, #F0882C)' }}>
-                              {item.badge}
-                            </span>
-                          )}
-                        </div>
-                      )
-                    )}
-                  />
+                    </div>
+                  )
                 )}
-            </div>
+              />
+            )}
+          </div>
+
+          {/* Primary Navigation Icons */}
+          <nav className="sidebar-nav" aria-label="Primary Features">
+            <button
+              className={`nav-item ${(activeTab === 'all' || activeTab === 'joined' || activeTab === 'public' || activeTab === 'private' || activeTab === 'rooms') ? 'active' : ''}`}
+              onClick={() => setActiveTab('all')}
+              title="Rooms"
+              aria-label="Rooms"
+              aria-current={(activeTab === 'all' || activeTab === 'joined' || activeTab === 'public' || activeTab === 'private' || activeTab === 'rooms') ? 'page' : undefined}
+            >
+              <svg className="icon bi bi-people-fill" viewBox="0 0 16 16" fill="currentColor"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5" /></svg>
+              <span className="tooltip">Rooms</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'friends' ? 'active' : ''}`}
+              onClick={() => setActiveTab('friends')}
+              title="Friends"
+              aria-label="Friends"
+              aria-current={activeTab === 'friends' ? 'page' : undefined}
+              style={{ position: 'relative' }}
+            >
+              <svg className="icon bi bi-person-heart" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0m-9 8c0 1 1 1 1 1h10s1 0 1-1-1-4-6-4-6 3-6 4m13.5-8.09c1.387-1.425 4.855 1.07 0 4.277-4.854-3.207-1.387-5.702 0-4.276Z" />
+              </svg>
+              {pendingFriendCount > 0 && (
+                <span style={{
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  minWidth: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                  border: '2px solid var(--theme-sidebar-bg, #1a1c23)'
+                }}>
+                  {pendingFriendCount}
+                </span>
+              )}
+              <span className="tooltip">Friends</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'status' ? 'active' : ''}`}
+              onClick={() => setActiveTab('status')}
+              title="Status & Stories"
+              aria-label="Status & Stories"
+              aria-current={activeTab === 'status' ? 'page' : undefined}
+            >
+              <svg className="icon bi bi-record-circle" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16" />
+                <path d="M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+              </svg>
+              <span className="tooltip">Status</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'calls' ? 'active' : ''}`}
+              onClick={() => setActiveTab('calls')}
+              title="Calls"
+              aria-label="Calls"
+              aria-current={activeTab === 'calls' ? 'page' : undefined}
+            >
+              <svg className="icon bi bi-telephone-fill" viewBox="0 0 16 16" fill="currentColor"><path fillRule="evenodd" d="M1.885.511a1.745 1.745 0 0 1 2.61.163L6.29 2.98c.329.423.445.974.315 1.494l-.547 2.19a.68.68 0 0 0 .178.643l2.457 2.457a.68.68 0 0 0 .644.178l2.189-.547a1.75 1.75 0 0 1 1.494.315l2.306 1.794c.829.645.905 1.87.163 2.611l-1.034 1.034c-.74.74-1.846 1.065-2.877.702a18.6 18.6 0 0 1-7.01-4.42 18.6 18.6 0 0 1-4.42-7.009c-.362-1.03-.037-2.137.703-2.877z" /></svg>
+              <span className="tooltip">Calls</span>
+            </button>
+            <button
+              className={`nav-item ${isNotificationsOpen ? 'active' : ''}`}
+              onClick={() => setIsNotificationsOpen(true)}
+              title="Notifications"
+              aria-label="Notifications"
+              style={{ position: 'relative' }}
+            >
+              <svg className="icon bi bi-bell-fill" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901" />
+              </svg>
+              {unreadNotificationsCount > 0 && (
+                <span style={{
+                  position: 'absolute',
+                  top: 2,
+                  right: 2,
+                  background: '#ef4444',
+                  color: '#fff',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  minWidth: 16,
+                  height: 16,
+                  borderRadius: 8,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0 4px',
+                  border: '2px solid var(--theme-sidebar-bg, #1a1c23)'
+                }}>
+                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                </span>
+              )}
+              <span className="tooltip">Notifications</span>
+            </button>
+          </nav>
+
+          {/* Bottom Utilities */}
+          <div className="sidebar-footer" ref={settingsMenuRef} style={{ position: 'relative' }}>
+            <button
+              className={`nav-item ${showSettingsMenu ? 'active' : ''}`}
+              onClick={() => setShowSettingsMenu(!showSettingsMenu)}
+              title="Settings"
+              aria-label="Open Settings"
+              aria-haspopup="true"
+              aria-expanded={showSettingsMenu}
+            >
+              <svg className="icon bi bi-gear-fill" viewBox="0 0 16 16" fill="currentColor"><path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z" /></svg>
+              <span className="tooltip">Settings</span>
+            </button>
+
+            {/* Bottom Left Settings Dropdown */}
+            {showSettingsMenu && (
+              <AnimatedList
+                className="presence-dropdown active settings-dropdown"
+                ariaLabel="Settings menu"
+                items={settingsMenuItems}
+                onItemSelect={(item) => item?.action?.()}
+                theme={isLight ? 'light' : 'dark'}
+                width={230}
+                maxHeight={260}
+                radius={12}
+                gap={2}
+                frame={false}
+                showGradients={false}
+                animation="pop"
+                stagger={0.03}
+                renderItem={(item) => (
+                  item.type === 'header' ? (
+                    <div className="presence-header" style={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', cursor: 'default', position: 'relative', zIndex: 2 }}>
+                      <span className="user-display-name">{item.title}</span>
+                      <span className="user-jid">{item.description}</span>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', position: 'relative', zIndex: 2 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span className="presence-icon" style={{ fontSize: 15, lineHeight: 1 }}>{item.icon}</span>
+                        <span
+                          className={`presence-label ${item.isDanger ? 'presence-label-danger' : ''}`}
+                          style={{
+                            fontSize: 13,
+                            fontWeight: 500,
+                            color: item.isDanger ? 'var(--color-error, #dc2626)' : 'inherit'
+                          }}
+                        >
+                          {item.title}
+                        </span>
+                      </div>
+                      {item.badge && (
+                        <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: 'rgba(240, 136, 44, 0.18)', color: 'var(--color-primary, #F0882C)' }}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </div>
+                  )
+                )}
+              />
+            )}
+          </div>
         </aside>
 
         {/* ========================================================= */}
         {/* 2. CHAT LIST PANEL                                        */}
         {/* ========================================================= */}
-        <section 
+        <section
           className={`chat-list-panel ${isMobileSidebarOpen ? 'open' : ''}`}
           aria-label="Chat List and Roster"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
           style={{ overflow: 'hidden' }}
         >
-            {/* Header with Title & Action Button */}
-            <div className="chat-list-header">
-                <div className="header-title-container">
-                    <h1 className="panel-title">{activeTab === 'status' ? 'Status' : activeTab === 'friends' ? 'Friends' : activeTab === 'calls' ? 'Calls' : 'Rooms'}</h1>
-                    <span className="connection-status-pill connected" title="Connected">
-                        <span className="status-dot"></span> JoyBoy
-                    </span>
-                </div>
+          {/* Header with Title & Action Button */}
+          <div className="chat-list-header">
+            <div className="header-title-container">
+              <h1 className="panel-title">{activeTab === 'status' ? 'Status' : activeTab === 'friends' ? 'Friends' : activeTab === 'calls' ? 'Calls' : 'Rooms'}</h1>
+              <span className="connection-status-pill connected" title="Connected">
+                <span className="status-dot"></span> JoyBoy
+              </span>
             </div>
+          </div>
 
-            {/* Horizontal Stories & Status Tray */}
-            <StoriesTray currentUser={user} />
+          {/* Horizontal Stories & Status Tray */}
+          <StoriesTray currentUser={user} />
 
-            {/* Search Bar */}
-            <div className="search-container">
-                <div className="search-input-wrapper">
-                    <svg className="search-icon icon bi bi-search" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/></svg>
-                    <input 
-                      type="text" 
-                      value={searchQuery || ''}
-                      onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
-                      className="search-input" 
-                      placeholder={activeTab === 'friends' ? 'Search friends by name or ID...' : 'Search rooms...'} 
-                      aria-label="Search conversations" 
-                    />
-                    {searchQuery && (
-                      <button 
-                        className="btn-icon btn-sm clear-search-btn" 
-                        onClick={() => setSearchQuery && setSearchQuery('')}
-                        title="Clear search" 
-                        aria-label="Clear Search"
-                      >
-                          <svg className="icon bi bi-x-lg" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
-                      </button>
-                    )}
-                </div>
+          {/* Search Bar */}
+          <div className="search-container">
+            <div className="search-input-wrapper">
+              <svg className="search-icon icon bi bi-search" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" /></svg>
+              <input
+                type="text"
+                value={searchQuery || ''}
+                onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
+                className="search-input"
+                placeholder={activeTab === 'friends' ? 'Search friends by name or ID...' : 'Search rooms...'}
+                aria-label="Search conversations"
+              />
+              {searchQuery && (
+                <button
+                  className="btn-icon btn-sm clear-search-btn"
+                  onClick={() => setSearchQuery && setSearchQuery('')}
+                  title="Clear search"
+                  aria-label="Clear Search"
+                >
+                  <svg className="icon bi bi-x-lg" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z" /></svg>
+                </button>
+              )}
             </div>
+          </div>
 
-            {/* Filter Tabs - Shown ONLY in Rooms section, NEVER in Friends section */}
-            {activeTab !== 'friends' && (
-              <div className="filter-tabs ui-scroll-tabs" role="tablist" aria-label="Filter rooms">
-                <button 
-                  className={`tab-item ui-tab-chip ${(activeTab === 'all' || activeTab === 'rooms') ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('all')} role="tab" aria-selected={activeTab === 'all' || activeTab === 'rooms'}
-                >
-                  All
-                </button>
-                <button 
-                  className={`tab-item ui-tab-chip tab-chip-public ${activeTab === 'public' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('public')} 
-                  role="tab" 
-                  aria-selected={activeTab === 'public'}
-                >
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className="bi bi-globe2" style={{ marginRight: 4, flexShrink: 0 }}><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.18 2.472a6.7 6.7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.07 2.472M1.674 8.5c.123.987.355 1.857.656 2.5h2.146a13 13 0 0 1-.312-2.5zm10.608 2.5h2.146c.301-.643.533-1.513.656-2.5h-2.49a13 13 0 0 1-.312 2.5m1.58-3.5a7 7 0 0 0-.656-2.5H12.28c.174.782.282 1.623.312 2.5zM12.49 4h2.146a7.03 7.03 0 0 0-3.07-2.472q.328.45.597.933c.24.478.455 1.02.639 1.539M8.5 4h2.355a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077zM11.887 13.068c.26-.487.468-1.068.468-1.068H8.5v2.923c.67-.204 1.335-.82 1.887-1.855M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1"/></svg>
-                  <span>Public</span>
-                </button>
-                <button 
-                  className={`tab-item ui-tab-chip tab-chip-private ${activeTab === 'private' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('private')} 
-                  role="tab" 
-                  aria-selected={activeTab === 'private'}
-                >
-                  <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className="bi bi-lock-fill" style={{ marginRight: 4, flexShrink: 0 }}><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>
-                  <span>Private</span>
-                </button>
-                <button 
-                  className={`tab-item ui-tab-chip ${activeTab === 'joined' ? 'active' : ''}`} 
-                  onClick={() => setActiveTab('joined')} 
-                  role="tab" 
-                  aria-selected={activeTab === 'joined'}
-                >
-                  Joined
-                </button>
+          {/* Filter Tabs - Shown ONLY in Rooms section, NEVER in Friends section */}
+          {activeTab !== 'friends' && (
+            <div className="filter-tabs ui-scroll-tabs" role="tablist" aria-label="Filter rooms">
+              <button
+                className={`tab-item ui-tab-chip ${(activeTab === 'all' || activeTab === 'rooms') ? 'active' : ''}`}
+                onClick={() => setActiveTab('all')} role="tab" aria-selected={activeTab === 'all' || activeTab === 'rooms'}
+              >
+                All
+              </button>
+              <button
+                className={`tab-item ui-tab-chip tab-chip-public ${activeTab === 'public' ? 'active' : ''}`}
+                onClick={() => setActiveTab('public')}
+                role="tab"
+                aria-selected={activeTab === 'public'}
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className="bi bi-globe2" style={{ marginRight: 4, flexShrink: 0 }}><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.18 2.472a6.7 6.7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.07 2.472M1.674 8.5c.123.987.355 1.857.656 2.5h2.146a13 13 0 0 1-.312-2.5zm10.608 2.5h2.146c.301-.643.533-1.513.656-2.5h-2.49a13 13 0 0 1-.312 2.5m1.58-3.5a7 7 0 0 0-.656-2.5H12.28c.174.782.282 1.623.312 2.5zM12.49 4h2.146a7.03 7.03 0 0 0-3.07-2.472q.328.45.597.933c.24.478.455 1.02.639 1.539M8.5 4h2.355a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077zM11.887 13.068c.26-.487.468-1.068.468-1.068H8.5v2.923c.67-.204 1.335-.82 1.887-1.855M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1" /></svg>
+                <span>Public</span>
+              </button>
+              <button
+                className={`tab-item ui-tab-chip tab-chip-private ${activeTab === 'private' ? 'active' : ''}`}
+                onClick={() => setActiveTab('private')}
+                role="tab"
+                aria-selected={activeTab === 'private'}
+              >
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className="bi bi-lock-fill" style={{ marginRight: 4, flexShrink: 0 }}><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2" /></svg>
+                <span>Private</span>
+              </button>
+              <button
+                className={`tab-item ui-tab-chip ${activeTab === 'joined' ? 'active' : ''}`}
+                onClick={() => setActiveTab('joined')}
+                role="tab"
+                aria-selected={activeTab === 'joined'}
+              >
+                Joined
+              </button>
+            </div>
+          )}
+
+          {/* Chat List Scrollable Roster using AnimatedList */}
+
+          {roomsLoading ? (
+            <div className="chat-list" data-lenis-prevent role="listbox" aria-label="Conversations List">
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '48px 16px', color: 'var(--text-muted, #9ca3af)' }}>
+                <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
+                <span style={{ fontSize: 13 }}>Loading conversations...</span>
               </div>
-            )}
-
-            {/* Chat List Scrollable Roster using AnimatedList */}
-
-            {roomsLoading ? (
-              <div className="chat-list" data-lenis-prevent role="listbox" aria-label="Conversations List">
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '48px 16px', color: 'var(--text-muted, #9ca3af)' }}>
-                  <DashRing style={{ width: 28, height: 28, color: 'var(--theme-primary, #a78bfa)' }} />
-                  <span style={{ fontSize: 13 }}>Loading conversations...</span>
-                </div>
+            </div>
+          ) : chatItems.length === 0 ? (
+            <div className="chat-list" data-lenis-prevent role="listbox" aria-label="Conversations List">
+              <div className="empty-roster-state">
+                <svg className="icon icon-empty bi bi-chat-square-dots" viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z" /><path d="M5 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0m4 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0" /></svg>
+                <p className="empty-title">{activeTab === "friends" ? "No friends found" : "No rooms found"}</p>
+                <p className="empty-subtitle">
+                  {activeTab === 'friends'
+                    ? 'Tap the + button to add friends by their unique Public ID.'
+                    : activeTab === 'public'
+                      ? 'No public channels match your search.'
+                      : activeTab === 'private'
+                        ? 'No private rooms found.'
+                        : 'Click the + button to create a new group channel.'}
+                </p>
+                {activeTab === 'friends' && searchQuery && (
+                  <div style={{ marginTop: 12 }}>
+                    <button
+                      type="button"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '8px 14px',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        borderRadius: 8,
+                        background: 'var(--theme-primary, #7c3aed)',
+                        color: '#fff',
+                        border: 'none',
+                        cursor: 'pointer'
+                      }}
+                      onClick={() => {
+                        setAddFriendInput(searchQuery);
+                        setShowAddFriendModal(true);
+                      }}
+                    >
+                      🔍 Find &amp; Add &quot;{searchQuery}&quot;
+                    </button>
+                  </div>
+                )}
               </div>
-            ) : chatItems.length === 0 ? (
-              <div className="chat-list" data-lenis-prevent role="listbox" aria-label="Conversations List">
-                <div className="empty-roster-state">
-                  <svg className="icon icon-empty bi bi-chat-square-dots" viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2.5a2 2 0 0 0-1.6.8L8 14.333 6.1 11.8a2 2 0 0 0-1.6-.8H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2.5a1 1 0 0 1 .8.4l1.9 2.533a1 1 0 0 0 1.6 0l1.9-2.533a1 1 0 0 1 .8-.4H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path d="M5 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0m4 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>
-                  <p className="empty-title">{activeTab === "friends" ? "No friends found" : "No rooms found"}</p>
-                  <p className="empty-subtitle">
-    {activeTab === 'friends'
-      ? 'Tap the + button to add friends by their unique Public ID.'
-      : activeTab === 'public'
-      ? 'No public channels match your search.'
-      : activeTab === 'private'
-      ? 'No private rooms found.'
-      : 'Click the + button to create a new group channel.'}
-  </p>
-                  {activeTab === 'friends' && searchQuery && (
-                    <div style={{ marginTop: 12 }}>
-                      <button
-                        type="button"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6,
-                          padding: '8px 14px',
-                          fontSize: 13,
-                          fontWeight: 600,
-                          borderRadius: 8,
-                          background: 'var(--theme-primary, #7c3aed)',
-                          color: '#fff',
-                          border: 'none',
-                          cursor: 'pointer'
-                        }}
-                        onClick={() => {
-                          setAddFriendInput(searchQuery);
-                          setShowAddFriendModal(true);
-                        }}
-                      >
-                        🔍 Find &amp; Add &quot;{searchQuery}&quot;
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <AnimatedList
-                className="chat-list"
-                items={chatItems}
-                initialSelectedIndex={selectedChatIndex}
-                onItemSelect={handleChatSelect}
-                selectOnHover={true}
-                theme="gajim"
-                width="100%"
-                maxHeight="100%"
-                gap={4}
-                radius={10}
-                frame={false}
-                showGradients={false}
-                animation="pop"
-                stagger={0.02}
-                renderItem={(item) => {
-                  if (item.type === 'dm' || item.type === 'friend') {
-                    const friend = item.friend || {};
-                    const isOnline = item.isOnline;
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, position: 'relative', zIndex: 2 }}>
-                        <UserAvatar
-                          src={friend.avatar}
-                          name={friend.fullName || friend.username || 'Friend'}
-                          size={38}
-                          showStatus={true}
-                          isOnline={isOnline}
-                        />
-
-                        <div className="chat-item-content" style={{ flex: 1, minWidth: 0 }}>
-                          <div className="chat-item-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                            <div className="chat-name-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 }}>
-                              <span className="chat-name" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                                {friend.fullName || friend.username}
-                              </span>
-                              {friend.publicId && (
-                                <span style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--color-primary, var(--theme-primary, #F0882C))', background: 'rgba(240, 136, 44, 0.15)', padding: '1px 5px', borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>
-                                  {friend.publicId}
-                                </span>
-                              )}
-                            </div>
-                            {item.unreadCount > 0 && (
-                              <span className="unread-badge">
-                                {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                              </span>
-                            )}
-                          </div>
-                          <div className="chat-item-bottom" style={{ marginTop: 2 }}>
-                            <span className="chat-preview" style={{ color: 'var(--text-muted)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                              {item.description}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  const room = item.room || item.raw;
-                  const avatarBg = getRoomColor(room?.name);
+            </div>
+          ) : (
+            <AnimatedList
+              className="chat-list"
+              ariaLabel="Conversations list"
+              items={chatItems}
+              initialSelectedIndex={selectedChatIndex}
+              onItemSelect={handleChatSelect}
+              selectOnHover={true}
+              theme="gajim"
+              width="100%"
+              maxHeight="100%"
+              gap={4}
+              radius={10}
+              frame={false}
+              showGradients={false}
+              animation="none"
+              stagger={0}
+              renderItem={(item) => {
+                if (item.type === 'dm' || item.type === 'friend') {
+                  const friend = item.friend || {};
+                  const isOnline = item.isOnline;
                   return (
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minWidth: 0, position: "relative", zIndex: 2 }}>
-                      <div
-                        className="avatar-circle"
-                        style={{
-                          background: avatarBg,
-                          width: 38,
-                          height: 38,
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          color: "#fff",
-                          fontSize: 13,
-                          fontWeight: 700,
-                          flexShrink: 0,
-                          position: "relative"
-                        }}
-                      >
-                        {getUserInitials(room?.name)}
-                        <span
-                          style={{
-                            position: "absolute",
-                            bottom: 0,
-                            right: 0,
-                            width: 9,
-                            height: 9,
-                            borderRadius: "50%",
-                            background: room?.isPrivate ? "#f59e0b" : "#10b981",
-                            border: "1.5px solid var(--theme-sidebar-bg, var(--bg-surface, #ECEAC9))",
-                            boxShadow: room?.isPrivate ? "0 0 6px rgba(245, 158, 11, 0.5)" : "0 0 6px rgba(16, 185, 129, 0.6)"
-                          }}
-                        />
-                      </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, position: 'relative', zIndex: 2 }}>
+                      <UserAvatar
+                        src={friend.avatar}
+                        name={friend.fullName || friend.username || 'Friend'}
+                        size={38}
+                        showStatus={true}
+                        isOnline={isOnline}
+                      />
 
                       <div className="chat-item-content" style={{ flex: 1, minWidth: 0 }}>
-                        <div className="chat-item-top" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                          <div className="chat-name-wrapper" style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                            <span className="chat-name" style={{ textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
-                              {room?.name}
+                        <div className="chat-item-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                          <div className="chat-name-wrapper" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', minWidth: 0 }}>
+                            <span className="chat-name" style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                              {friend.fullName || friend.username}
                             </span>
-                            {room?.isPrivate ? (
-                              <span className="roster-badge roster-badge-private" title="Private Space (Code Required)" style={{ flexShrink: 0 }}>
-                                <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/></svg>
-                                <span>Private</span>
-                              </span>
-                            ) : (
-                              <span className="roster-badge roster-badge-public" title="Published Public Channel" style={{ flexShrink: 0 }}>
-                                <svg width="10.5" height="10.5" viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.18 2.472a6.7 6.7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.07 2.472M1.674 8.5c.123.987.355 1.857.656 2.5h2.146a13 13 0 0 1-.312-2.5zm10.608 2.5h2.146c.301-.643.533-1.513.656-2.5h-2.49a13 13 0 0 1-.312 2.5m1.58-3.5a7 7 0 0 0-.656-2.5H12.28c.174.782.282 1.623.312 2.5zM12.49 4h2.146a7.03 7.03 0 0 0-3.07-2.472q.328.45.597.933c.24.478.455 1.02.639 1.539M8.5 4h2.355a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077zM11.887 13.068c.26-.487.468-1.068.468-1.068H8.5v2.923c.67-.204 1.335-.82 1.887-1.855M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1"/></svg>
-                                <span>Public</span>
+                            {friend.publicId && (
+                              <span style={{ fontSize: 10, fontFamily: 'monospace', color: 'var(--color-primary, var(--theme-primary, #F0882C))', background: 'rgba(240, 136, 44, 0.15)', padding: '1px 5px', borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>
+                                {friend.publicId}
                               </span>
                             )}
                           </div>
                           {item.unreadCount > 0 && (
-                            <span
-                              className="unread-badge"
-                              aria-label={`${item.unreadCount} unread messages`}
-                            >
-                              {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                            <span className="unread-badge">
+                              {item.unreadCount > 99 ? '99+' : item.unreadCount}
                             </span>
                           )}
                         </div>
                         <div className="chat-item-bottom" style={{ marginTop: 2 }}>
-                          <span className="chat-preview room-creator-preview" title={`Created by ${getRoomCreatorLabel(room, user)}`}>
-                            Created by <strong>{getRoomCreatorLabel(room, user)}</strong>
+                          <span className="chat-preview" style={{ color: 'var(--text-muted)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                            {item.description}
                           </span>
                         </div>
                       </div>
                     </div>
                   );
-                }}
-              />
-            )}
+                }
+
+                const room = item.room || item.raw;
+                const avatarBg = getRoomColor(room?.name);
+                return (
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minWidth: 0, position: "relative", zIndex: 2 }}>
+                    <div
+                      className="avatar-circle"
+                      style={{
+                        background: avatarBg,
+                        width: 38,
+                        height: 38,
+                        borderRadius: "50%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        color: "#fff",
+                        fontSize: 13,
+                        fontWeight: 700,
+                        flexShrink: 0,
+                        position: "relative"
+                      }}
+                    >
+                      {getUserInitials(room?.name)}
+                      <span
+                        style={{
+                          position: "absolute",
+                          bottom: 0,
+                          right: 0,
+                          width: 9,
+                          height: 9,
+                          borderRadius: "50%",
+                          background: room?.isPrivate ? "#f59e0b" : "#10b981",
+                          border: "1.5px solid var(--theme-sidebar-bg, var(--bg-surface, #ECEAC9))",
+                          boxShadow: room?.isPrivate ? "0 0 6px rgba(245, 158, 11, 0.5)" : "0 0 6px rgba(16, 185, 129, 0.6)"
+                        }}
+                      />
+                    </div>
+
+                    <div className="chat-item-content" style={{ flex: 1, minWidth: 0 }}>
+                      <div className="chat-item-top" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
+                        <div className="chat-name-wrapper" style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                          <span className="chat-name" style={{ textOverflow: "ellipsis", overflow: "hidden", whiteSpace: "nowrap" }}>
+                            {room?.name}
+                          </span>
+                          {room?.isPrivate ? (
+                            <span className="roster-badge roster-badge-private" title="Private Space (Code Required)" style={{ flexShrink: 0 }}>
+                              <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2" /></svg>
+                              <span>Private</span>
+                            </span>
+                          ) : (
+                            <span className="roster-badge roster-badge-public" title="Published Public Channel" style={{ flexShrink: 0 }}>
+                              <svg width="10.5" height="10.5" viewBox="0 0 16 16" fill="currentColor" style={{ flexShrink: 0 }}><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.18 2.472a6.7 6.7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.07 2.472M1.674 8.5c.123.987.355 1.857.656 2.5h2.146a13 13 0 0 1-.312-2.5zm10.608 2.5h2.146c.301-.643.533-1.513.656-2.5h-2.49a13 13 0 0 1-.312 2.5m1.58-3.5a7 7 0 0 0-.656-2.5H12.28c.174.782.282 1.623.312 2.5zM12.49 4h2.146a7.03 7.03 0 0 0-3.07-2.472q.328.45.597.933c.24.478.455 1.02.639 1.539M8.5 4h2.355a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077zM11.887 13.068c.26-.487.468-1.068.468-1.068H8.5v2.923c.67-.204 1.335-.82 1.887-1.855M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1" /></svg>
+                              <span>Public</span>
+                            </span>
+                          )}
+                        </div>
+                        {item.unreadCount > 0 && (
+                          <span
+                            className="unread-badge"
+                            aria-label={`${item.unreadCount} unread messages`}
+                          >
+                            {item.unreadCount > 99 ? "99+" : item.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      <div className="chat-item-bottom" style={{ marginTop: 2 }}>
+                        <span className="chat-preview room-creator-preview" title={`Created by ${getRoomCreatorLabel(room, user)}`}>
+                          Created by <strong>{getRoomCreatorLabel(room, user)}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }}
+            />
+          )}
         </section>
 
       </div>
 
       {showProfile && user && (
-        <UserProfileModal 
-          targetUserId={user._id || user.id} 
-          onClose={() => setShowProfile(false)} 
-        />
+        <Suspense fallback={null}>
+          <UserProfileModal
+            targetUserId={user._id || user.id}
+            onClose={() => setShowProfile(false)}
+          />
+        </Suspense>
       )}
 
       {showStatusPicker && (
-        <StatusPickerModal onClose={() => setShowStatusPicker(false)} />
+        <Suspense fallback={null}>
+          <StatusPickerModal onClose={() => setShowStatusPicker(false)} />
+        </Suspense>
       )}
 
       {showThemeSettings && (
-        <ThemeSettingsModal onClose={() => setShowThemeSettings(false)} />
+        <Suspense fallback={null}>
+          <ThemeSettingsModal onClose={() => setShowThemeSettings(false)} />
+        </Suspense>
       )}
 
       {showStoryPrivacySettings && (
-        <StoryPrivacySelector
-          isOpen={showStoryPrivacySettings}
-          onClose={() => setShowStoryPrivacySettings(false)}
-          onSave={async (privacyPayload) => {
-            await storyService.updateDefaultPrivacy(privacyPayload);
-          }}
-          title="Default Status Privacy"
-          isDefaultSetting={true}
-        />
+        <Suspense fallback={null}>
+          <StoryPrivacySelector
+            isOpen={showStoryPrivacySettings}
+            onClose={() => setShowStoryPrivacySettings(false)}
+            onSave={async (privacyPayload) => {
+              await storyService.updateDefaultPrivacy(privacyPayload);
+            }}
+            title="Default Status Privacy"
+            isDefaultSetting={true}
+          />
+        </Suspense>
       )}
 
-      <AppearanceStudioModal
-        isOpen={showPersonalityStudio}
-        onClose={() => setShowPersonalityStudio(false)}
-      />
+      {showPersonalityStudio && (
+        <Suspense fallback={null}>
+          <AppearanceStudioModal
+            isOpen={showPersonalityStudio}
+            onClose={() => setShowPersonalityStudio(false)}
+          />
+        </Suspense>
+      )}
 
-      <NotificationsModal
-        isOpen={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        onNavigate={onNavigateNotification}
-        onUnreadCountChange={(cnt) => setUnreadNotificationsCount(cnt)}
-      />
+      {isNotificationsOpen && (
+        <Suspense fallback={null}>
+          <NotificationsModal
+            isOpen={isNotificationsOpen}
+            onClose={() => setIsNotificationsOpen(false)}
+            onNavigate={onNavigateNotification}
+            onUnreadCountChange={(cnt) => setUnreadNotificationsCount(cnt)}
+          />
+        </Suspense>
+      )}
 
       {/* Add Friend by Public ID Modal */}
       {showAddFriendModal && (
-        <div 
-          className="modal-backdrop" 
+        <div
+          className="modal-backdrop"
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: 16 }}
           onClick={() => { setShowAddFriendModal(false); setAddFriendFoundUser(null); }}
         >
-          <div 
+          <div
             className="modal-content"
             style={{ width: '100%', maxWidth: 440, background: 'var(--bg-panel, #1e2029)', border: '1px solid var(--border-color, rgba(255,255,255,0.1))', borderRadius: 16, padding: 24, boxShadow: '0 20px 40px rgba(0,0,0,0.4)', color: 'var(--text-main, #f3f4f6)' }}
             onClick={(e) => e.stopPropagation()}
@@ -1121,8 +1136,8 @@ export default function Sidebar({
               <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span>👥</span> Add Friend
               </h3>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={() => { setShowAddFriendModal(false); setAddFriendFoundUser(null); }}
                 style={{ background: 'transparent', border: 'none', color: 'var(--text-muted, #9ca3af)', fontSize: 20, cursor: 'pointer', padding: 4 }}
                 aria-label="Close"

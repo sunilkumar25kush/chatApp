@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import PropTypes from 'prop-types';
 import conversationService from '../services/conversationService';
 import api from '../services/api';
@@ -9,14 +9,15 @@ import { useAppearance } from '../context/AppearanceContext';
 import { useTheme } from '../context/ThemeContext';
 import { toast } from '../utils/toast';
 import PresenceBadge from './common/PresenceBadge';
-import UserProfileModal from './profile/UserProfileModal';
-import AppearanceStudioModal from './appearance/AppearanceStudioModal';
 import WallpaperEffectsLayer from './appearance/WallpaperEffectsLayer';
 import VoiceRecorder from './VoiceRecorder';
 import AudioPlayer from './AudioPlayer';
-import EmojiPicker, { Theme } from 'emoji-picker-react';
 import UserAvatar from './common/UserAvatar';
 import { DashRing } from './dash-ring';
+
+const UserProfileModal = lazy(() => import('./profile/UserProfileModal'));
+const AppearanceStudioModal = lazy(() => import('./appearance/AppearanceStudioModal'));
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 
 export default function DirectChatWindow({
   conversation,
@@ -1300,23 +1301,25 @@ export default function DirectChatWindow({
                       aria-label="Search and choose reaction emoji"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <EmojiPicker
-                        onEmojiClick={(emojiData) => {
-                          if (emojiData?.emoji) {
-                            handleToggleReaction(msg._id, emojiData.emoji);
-                          }
-                          setReactionPickerMessageId(null);
-                          setHoveredMessageId(null);
-                        }}
-                        theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-                        lazyLoadEmojis
-                        searchPlaceHolder="Search reaction emoji..."
-                        width={310}
-                        height={370}
-                        previewConfig={{ showPreview: false }}
-                        skinTonesDisabled={false}
-                        autoFocusSearch={true}
-                      />
+                      <Suspense fallback={<div style={{ padding: 24, display: 'flex', justifyContent: 'center' }}><DashRing style={{ width: 24, height: 24 }} /></div>}>
+                        <EmojiPicker
+                          onEmojiClick={(emojiData) => {
+                            if (emojiData?.emoji) {
+                              handleToggleReaction(msg._id, emojiData.emoji);
+                            }
+                            setReactionPickerMessageId(null);
+                            setHoveredMessageId(null);
+                          }}
+                          theme={isDarkMode ? 'dark' : 'light'}
+                          lazyLoadEmojis
+                          searchPlaceHolder="Search reaction emoji..."
+                          width={310}
+                          height={370}
+                          previewConfig={{ showPreview: false }}
+                          skinTonesDisabled={false}
+                          autoFocusSearch={true}
+                        />
+                      </Suspense>
                     </div>
                   )}
 
@@ -1415,20 +1418,22 @@ export default function DirectChatWindow({
             boxShadow: '0 8px 30px rgba(0,0,0,0.45)'
           }}
         >
-          <EmojiPicker
-            onEmojiClick={(emojiData) => {
-              if (emojiData?.emoji) {
-                setInputText((prev) => prev + emojiData.emoji);
-              }
-              inputRef.current?.focus();
-            }}
-            theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-            lazyLoadEmojis
-            searchPlaceHolder="Search emoji..."
-            width={320}
-            height={380}
-            previewConfig={{ showPreview: false }}
-          />
+          <Suspense fallback={<div style={{ padding: 24, display: 'flex', justifyContent: 'center' }}><DashRing style={{ width: 24, height: 24 }} /></div>}>
+            <EmojiPicker
+              onEmojiClick={(emojiData) => {
+                if (emojiData?.emoji) {
+                  setInputText((prev) => prev + emojiData.emoji);
+                }
+                inputRef.current?.focus();
+              }}
+              theme={isDarkMode ? 'dark' : 'light'}
+              lazyLoadEmojis
+              searchPlaceHolder="Search emoji..."
+              width={320}
+              height={380}
+              previewConfig={{ showPreview: false }}
+            />
+          </Suspense>
         </div>
       )}
 
@@ -1642,24 +1647,30 @@ export default function DirectChatWindow({
 
       {/* ── Friend User Profile Modal ────────────────────────────────── */}
       {targetProfileId && (
-        <UserProfileModal
-          targetUserId={targetProfileId}
-          onClose={() => setTargetProfileId(null)}
-          initialRelationship={
-            friend && (String(targetProfileId) === String(friend._id) || String(targetProfileId) === String(friend.id))
-              ? 'accepted'
-              : null
-          }
-        />
+        <Suspense fallback={null}>
+          <UserProfileModal
+            targetUserId={targetProfileId}
+            onClose={() => setTargetProfileId(null)}
+            initialRelationship={
+              friend && (String(targetProfileId) === String(friend._id) || String(targetProfileId) === String(friend.id))
+                ? 'accepted'
+                : null
+            }
+          />
+        </Suspense>
       )}
 
       {/* ── Appearance Studio Modal for Direct Chat ─────────────────── */}
-      <AppearanceStudioModal
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
-        targetRoomId={conversationId}
-        roomName={friend?.fullName || friend?.username}
-      />
+      {isStudioOpen && (
+        <Suspense fallback={null}>
+          <AppearanceStudioModal
+            isOpen={isStudioOpen}
+            onClose={() => setIsStudioOpen(false)}
+            targetRoomId={conversationId}
+            roomName={friend?.fullName || friend?.username}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

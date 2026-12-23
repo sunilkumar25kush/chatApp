@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import PropTypes from 'prop-types';
 import { socket, onSocketStatusChange, isSocketConnected, registerActiveRoom, unregisterActiveRoom } from '../services/socket';
 import { useAuth } from '../context/useAuth';
@@ -11,17 +11,18 @@ import NotificationToast from './NotificationToast';
 import PresenceBadge from './common/PresenceBadge';
 import VoiceRecorder from './VoiceRecorder';
 import AudioPlayer from './AudioPlayer';
-import UserProfileModal from './profile/UserProfileModal';
-import RoomPrivacyModal from './RoomPrivacyModal';
-import RoomJoinRequestsModal from './RoomJoinRequestsModal';
-import RoomInfoModal from './RoomInfoModal';
-import AppearanceStudioModal from './appearance/AppearanceStudioModal';
 import WallpaperEffectsLayer from './appearance/WallpaperEffectsLayer';
 import { SkeletonMessageList } from './SkeletonLoaders';
-import EmojiPicker, { Theme } from 'emoji-picker-react';
 import { getRoomCreatorLabel } from '../utils/roomUtils';
 import UserAvatar from './common/UserAvatar';
 import { DashRing } from './dash-ring';
+
+const UserProfileModal = lazy(() => import('./profile/UserProfileModal'));
+const RoomPrivacyModal = lazy(() => import('./RoomPrivacyModal'));
+const RoomJoinRequestsModal = lazy(() => import('./RoomJoinRequestsModal'));
+const RoomInfoModal = lazy(() => import('./RoomInfoModal'));
+const AppearanceStudioModal = lazy(() => import('./appearance/AppearanceStudioModal'));
+const EmojiPicker = lazy(() => import('emoji-picker-react'));
 
 export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSidebar, onRoomUpdated }) {
   const { user } = useAuth();
@@ -1574,23 +1575,25 @@ export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSi
                       aria-label="Search and choose reaction emoji"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <EmojiPicker
-                        onEmojiClick={(emojiData) => {
-                          if (emojiData?.emoji) {
-                            handleToggleReaction(msg._id, emojiData.emoji);
-                          }
-                          setReactionPickerMessageId(null);
-                          setHoveredMessageId(null);
-                        }}
-                        theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-                        lazyLoadEmojis
-                        searchPlaceHolder="Search reaction emoji..."
-                        width={310}
-                        height={370}
-                        previewConfig={{ showPreview: false }}
-                        skinTonesDisabled={false}
-                        autoFocusSearch={true}
-                      />
+                      <Suspense fallback={<div style={{ padding: 24, display: 'flex', justifyContent: 'center' }}><DashRing style={{ width: 24, height: 24 }} /></div>}>
+                        <EmojiPicker
+                          onEmojiClick={(emojiData) => {
+                            if (emojiData?.emoji) {
+                              handleToggleReaction(msg._id, emojiData.emoji);
+                            }
+                            setReactionPickerMessageId(null);
+                            setHoveredMessageId(null);
+                          }}
+                          theme={isDarkMode ? 'dark' : 'light'}
+                          lazyLoadEmojis
+                          searchPlaceHolder="Search reaction emoji..."
+                          width={310}
+                          height={370}
+                          previewConfig={{ showPreview: false }}
+                          skinTonesDisabled={false}
+                          autoFocusSearch={true}
+                        />
+                      </Suspense>
                     </div>
                   )}
 
@@ -1785,17 +1788,19 @@ export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSi
             role="dialog"
             aria-label="Emoji Picker"
           >
-            <EmojiPicker
-              onEmojiClick={handleComposerEmojiClick}
-              theme={isDarkMode ? Theme.DARK : Theme.LIGHT}
-              lazyLoadEmojis
-              searchPlaceHolder="Search emojis..."
-              width="100%"
-              height={360}
-              previewConfig={{ showPreview: false }}
-              skinTonesDisabled={false}
-              autoFocusSearch={false}
-            />
+            <Suspense fallback={<div style={{ padding: 24, display: 'flex', justifyContent: 'center' }}><DashRing style={{ width: 24, height: 24 }} /></div>}>
+              <EmojiPicker
+                onEmojiClick={handleComposerEmojiClick}
+                theme={isDarkMode ? 'dark' : 'light'}
+                lazyLoadEmojis
+                searchPlaceHolder="Search emojis..."
+                width="100%"
+                height={360}
+                previewConfig={{ showPreview: false }}
+                skinTonesDisabled={false}
+                autoFocusSearch={false}
+              />
+            </Suspense>
           </div>
         )}
 
@@ -1930,69 +1935,87 @@ export default function ChatWindow({ room, onLeaveRoom, onBack, onToggleMobileSi
 
       {/* User Profile Modal */}
       {targetProfileId && (
-        <UserProfileModal
-          targetUserId={targetProfileId}
-          onClose={() => setTargetProfileId(null)}
-        />
+        <Suspense fallback={null}>
+          <UserProfileModal
+            targetUserId={targetProfileId}
+            onClose={() => setTargetProfileId(null)}
+          />
+        </Suspense>
       )}
 
       {/* Room Info & Details Modal */}
-      <RoomInfoModal
-        isOpen={isRoomInfoOpen}
-        onClose={() => setIsRoomInfoOpen(false)}
-        room={room}
-        onLeaveRoom={onLeaveRoom}
-        onOpenStudio={() => setIsStudioOpen(true)}
-        onOpenPrivacy={() => setIsPrivacyModalOpen(true)}
-        onOpenJoinRequests={() => setIsJoinRequestsModalOpen(true)}
-        onDeleteRoom={handleDeleteRoom}
-        isRoomOwnerOrAdmin={isRoomOwnerOrAdmin}
-        pendingRequestsCount={pendingRequestsCount}
-        onToggleSelectionMode={() => setSelectionMode((prev) => !prev)}
-        onViewAdminProfile={(adminId) => setTargetProfileId(adminId)}
-      />
+      {isRoomInfoOpen && (
+        <Suspense fallback={null}>
+          <RoomInfoModal
+            isOpen={isRoomInfoOpen}
+            onClose={() => setIsRoomInfoOpen(false)}
+            room={room}
+            onLeaveRoom={onLeaveRoom}
+            onOpenStudio={() => setIsStudioOpen(true)}
+            onOpenPrivacy={() => setIsPrivacyModalOpen(true)}
+            onOpenJoinRequests={() => setIsJoinRequestsModalOpen(true)}
+            onDeleteRoom={handleDeleteRoom}
+            isRoomOwnerOrAdmin={isRoomOwnerOrAdmin}
+            pendingRequestsCount={pendingRequestsCount}
+            onToggleSelectionMode={() => setSelectionMode((prev) => !prev)}
+            onViewAdminProfile={(adminId) => setTargetProfileId(adminId)}
+          />
+        </Suspense>
+      )}
 
       {/* Room Privacy Settings Modal */}
-      <RoomPrivacyModal
-        isOpen={isPrivacyModalOpen}
-        onClose={() => setIsPrivacyModalOpen(false)}
-        room={room}
-        currentUser={user}
-        onRoomUpdated={(updatedRoom) => {
-          onRoomUpdated?.(updatedRoom);
-        }}
-        onToast={(msg, type) => addNotification('Room Privacy', msg, type)}
-      />
+      {isPrivacyModalOpen && (
+        <Suspense fallback={null}>
+          <RoomPrivacyModal
+            isOpen={isPrivacyModalOpen}
+            onClose={() => setIsPrivacyModalOpen(false)}
+            room={room}
+            currentUser={user}
+            onRoomUpdated={(updatedRoom) => {
+              onRoomUpdated?.(updatedRoom);
+            }}
+            onToast={(msg, type) => addNotification('Room Privacy', msg, type)}
+          />
+        </Suspense>
+      )}
 
       {/* Room Join Requests Modal */}
-      <RoomJoinRequestsModal
-        isOpen={isJoinRequestsModalOpen}
-        onClose={() => {
-          setIsJoinRequestsModalOpen(false);
-          fetchPendingRequestsCount();
-        }}
-        roomId={roomId}
-        roomName={room.name}
-        onMemberAdded={() => {
-          fetchPendingRequestsCount();
-          onRoomUpdated?.(room);
-        }}
-        onViewProfile={(profileUserOrId) => {
-          const pId = typeof profileUserOrId === 'object'
-            ? (profileUserOrId?._id || profileUserOrId?.id || profileUserOrId?.publicId)
-            : profileUserOrId;
-          setTargetProfileId(pId);
-        }}
-        onToast={(msg, type) => addNotification('Join Requests', msg, type)}
-      />
+      {isJoinRequestsModalOpen && (
+        <Suspense fallback={null}>
+          <RoomJoinRequestsModal
+            isOpen={isJoinRequestsModalOpen}
+            onClose={() => {
+              setIsJoinRequestsModalOpen(false);
+              fetchPendingRequestsCount();
+            }}
+            roomId={roomId}
+            roomName={room.name}
+            onMemberAdded={() => {
+              fetchPendingRequestsCount();
+              onRoomUpdated?.(room);
+            }}
+            onViewProfile={(profileUserOrId) => {
+              const pId = typeof profileUserOrId === 'object'
+                ? (profileUserOrId?._id || profileUserOrId?.id || profileUserOrId?.publicId)
+                : profileUserOrId;
+              setTargetProfileId(pId);
+            }}
+            onToast={(msg, type) => addNotification('Join Requests', msg, type)}
+          />
+        </Suspense>
+      )}
 
       {/* Appearance Studio Modal */}
-      <AppearanceStudioModal
-        isOpen={isStudioOpen}
-        onClose={() => setIsStudioOpen(false)}
-        targetRoomId={roomId}
-        roomName={room.name}
-      />
+      {isStudioOpen && (
+        <Suspense fallback={null}>
+          <AppearanceStudioModal
+            isOpen={isStudioOpen}
+            onClose={() => setIsStudioOpen(false)}
+            targetRoomId={roomId}
+            roomName={room.name}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

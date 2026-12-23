@@ -1,21 +1,31 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import Sidebar from '../components/Sidebar';
-import CreateRoomModal from '../components/CreateRoomModal';
-import JoinRoomModal from '../components/JoinRoomModal';
-import PrivateRoomPreviewModal from '../components/PrivateRoomPreviewModal';
-import ChatWindow from '../components/ChatWindow';
 import ErrorBoundary from '../components/ErrorBoundary';
-import CallHistoryPage from './CallHistoryPage';
-import FriendsPage from './FriendsPage';
-import StatusPage from '../components/stories/StatusPage';
-import DirectChatWindow from '../components/DirectChatWindow';
+import { DashRing } from '../components/dash-ring';
 import conversationService from '../services/conversationService';
 import api from '../services/api';
 import { socket } from '../services/socket';
 import { useAuth } from '../context/useAuth';
 import { requestNotificationPermission, showDesktopNotification } from '../utils/desktopNotifications';
-import { animateEmptyState } from '../utils/animations';
 import { toast } from '../utils/toast';
+import '../styles/gajim/gajim-provided.css';
+
+const CreateRoomModal = lazy(() => import('../components/CreateRoomModal'));
+const JoinRoomModal = lazy(() => import('../components/JoinRoomModal'));
+const PrivateRoomPreviewModal = lazy(() => import('../components/PrivateRoomPreviewModal'));
+const ChatWindow = lazy(() => import('../components/ChatWindow'));
+const CallHistoryPage = lazy(() => import('./CallHistoryPage'));
+const FriendsPage = lazy(() => import('./FriendsPage'));
+const StatusPage = lazy(() => import('../components/stories/StatusPage'));
+const DirectChatWindow = lazy(() => import('../components/DirectChatWindow'));
+
+function WorkspaceLoader() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', width: '100%' }}>
+      <DashRing style={{ width: 28, height: 28, color: 'var(--color-primary, #F0882C)' }} />
+    </div>
+  );
+}
 
 export default function Chat() {
   const { user } = useAuth();
@@ -27,12 +37,6 @@ export default function Chat() {
   const [directConversations, setDirectConversations] = useState([]);
   const [activeDirectConversation, setActiveDirectConversation] = useState(null);
   const emptyCardRef = useRef(null);
-
-  useEffect(() => {
-    if (!activeRoom && emptyCardRef.current) {
-      animateEmptyState(emptyCardRef.current);
-    }
-  }, [activeRoom]);
 
   const fetchConversations = useCallback(async () => {
     try {
@@ -505,70 +509,80 @@ export default function Chat() {
         {/* Main workspace (Chat screen) */}
         <main className="chat-panel">
           {activeTab === 'calls' ? (
-            <CallHistoryPage />
+            <Suspense fallback={<WorkspaceLoader />}>
+              <CallHistoryPage />
+            </Suspense>
           ) : activeTab === 'status' ? (
-            <StatusPage
-              onBack={() => {
-                if (window.innerWidth < 768) {
-                  closeMobileChat();
-                } else {
-                  setActiveTab('all');
-                }
-              }}
-            />
+            <Suspense fallback={<WorkspaceLoader />}>
+              <StatusPage
+                onBack={() => {
+                  if (window.innerWidth < 768) {
+                    closeMobileChat();
+                  } else {
+                    setActiveTab('all');
+                  }
+                }}
+              />
+            </Suspense>
           ) : activeDirectConversation ? (
-            <DirectChatWindow
-              conversation={activeDirectConversation}
-              onBack={() => {
-                if (window.innerWidth < 768) {
-                  closeMobileChat();
-                } else {
-                  setActiveDirectConversation(null);
-                }
-              }}
-              onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
-            />
+            <Suspense fallback={<WorkspaceLoader />}>
+              <DirectChatWindow
+                conversation={activeDirectConversation}
+                onBack={() => {
+                  if (window.innerWidth < 768) {
+                    closeMobileChat();
+                  } else {
+                    setActiveDirectConversation(null);
+                  }
+                }}
+                onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
+              />
+            </Suspense>
           ) : activeTab === 'friends' ? (
-            <FriendsPage
-              onStartChat={handleStartDirectChatWithFriend}
-              onBack={() => {
-                if (window.innerWidth < 768) {
-                  closeMobileChat();
-                } else {
-                  setActiveTab('all');
-                }
-              }}
-            />
+            <Suspense fallback={<WorkspaceLoader />}>
+              <FriendsPage
+                onStartChat={handleStartDirectChatWithFriend}
+                onBack={() => {
+                  if (window.innerWidth < 768) {
+                    closeMobileChat();
+                  } else {
+                    setActiveTab('all');
+                  }
+                }}
+              />
+            </Suspense>
           ) : (
             <>
               {/* Active room */}
               {activeRoom ? (
                 <ErrorBoundary>
-                  <ChatWindow
-                    room={activeRoom}
-                    onLeaveRoom={handleLeaveRoom}
-                    onBack={() => {
-                      // Mobile: return to rooms list (keep chat state, don't unmount)
-                      if (window.innerWidth < 768) {
-                        closeMobileChat();
-                      } else {
-                        setActiveRoom(null);
-                      }
-                    }}
-                    onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
-                    onRoomUpdated={(updated) => {
-                      setRooms((prev) =>
-                        prev.map((r) =>
-                          (r._id || r.id) === (updated._id || updated.id) ? { ...r, ...updated } : r
-                        )
-                      );
-                      setActiveRoom((prev) =>
-                        prev && (prev._id || prev.id) === (updated._id || updated.id)
-                          ? { ...prev, ...updated }
-                          : prev
-                      );
-                    }}
-                  />
+                  <Suspense fallback={<WorkspaceLoader />}>
+                    <ChatWindow
+                      room={activeRoom}
+                      onLeaveRoom={handleLeaveRoom}
+                      onBack={() => {
+                        // Mobile: return to rooms list (keep chat state, don't unmount)
+                        if (window.innerWidth < 768) {
+                          closeMobileChat();
+                        } else {
+                          setActiveRoom(null);
+                        }
+                      }}
+                      onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
+                      onRoomUpdated={(updated) => {
+                        setRooms((prev) =>
+                          prev.map((r) =>
+                            (r._id || r.id) === (updated._id || updated.id) ? { ...r, ...updated } : r
+                          )
+                        );
+                        setActiveRoom((prev) =>
+                          prev && (prev._id || prev.id) === (updated._id || updated.id)
+                            ? { ...prev, ...updated }
+                            : prev
+                        );
+                      }}
+                    />
+                  </Suspense>
                 </ErrorBoundary>
               ) : (
                 /* Empty state */
@@ -582,7 +596,7 @@ export default function Chat() {
                         </svg>
                       </div>
                     </div>
-                    <h3 className="empty-chat-title">No Conversation Selected</h3>
+                    <h2 className="empty-chat-title">No Conversation Selected</h2>
                     <p className="empty-chat-sub">Choose a room from the channel list, or start a new public or private discussion space.</p>
                     <div className="empty-chat-actions">
                       <button
@@ -609,38 +623,50 @@ export default function Chat() {
       </div>
 
       {/* Modals */}
-      <CreateRoomModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onCreateRoom={handleCreateRoom}
-      />
-      <JoinRoomModal
-        isOpen={isJoinModalOpen}
-        onClose={() => { setPendingJoinRoom(null); setIsJoinModalOpen(false); }}
-        onJoinRoom={handleJoinRoom}
-        roomName={pendingJoinRoom?.name}
-        onRequestJoin={pendingJoinRoom ? () => {
-          const rId = pendingJoinRoom._id || pendingJoinRoom.id;
-          setIsJoinModalOpen(false);
-          setPendingJoinRoom(null);
-          setPreviewRoomId(rId);
-        } : undefined}
-      />
-      <PrivateRoomPreviewModal
-        isOpen={Boolean(previewRoomId)}
-        onClose={() => setPreviewRoomId(null)}
-        roomId={previewRoomId}
-        onEnterRoom={(roomObj) => {
-          setPreviewRoomId(null);
-          fetchRooms();
-          if (roomObj) handleSelectRoom(roomObj);
-        }}
-        onToast={(msg, type) => {
-          if (type === 'error') toast.error(msg);
-          else if (type === 'success') toast.success(msg);
-          else toast.info(msg);
-        }}
-      />
+      {isCreateModalOpen && (
+        <Suspense fallback={null}>
+          <CreateRoomModal
+            isOpen={isCreateModalOpen}
+            onClose={() => setIsCreateModalOpen(false)}
+            onCreateRoom={handleCreateRoom}
+          />
+        </Suspense>
+      )}
+      {isJoinModalOpen && (
+        <Suspense fallback={null}>
+          <JoinRoomModal
+            isOpen={isJoinModalOpen}
+            onClose={() => { setPendingJoinRoom(null); setIsJoinModalOpen(false); }}
+            onJoinRoom={handleJoinRoom}
+            roomName={pendingJoinRoom?.name}
+            onRequestJoin={pendingJoinRoom ? () => {
+              const rId = pendingJoinRoom._id || pendingJoinRoom.id;
+              setIsJoinModalOpen(false);
+              setPendingJoinRoom(null);
+              setPreviewRoomId(rId);
+            } : undefined}
+          />
+        </Suspense>
+      )}
+      {Boolean(previewRoomId) && (
+        <Suspense fallback={null}>
+          <PrivateRoomPreviewModal
+            isOpen={Boolean(previewRoomId)}
+            onClose={() => setPreviewRoomId(null)}
+            roomId={previewRoomId}
+            onEnterRoom={(roomObj) => {
+              setPreviewRoomId(null);
+              fetchRooms();
+              if (roomObj) handleSelectRoom(roomObj);
+            }}
+            onToast={(msg, type) => {
+              if (type === 'error') toast.error(msg);
+              else if (type === 'success') toast.success(msg);
+              else toast.info(msg);
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

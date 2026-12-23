@@ -1,12 +1,13 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import PropTypes from 'prop-types';
 import UserAvatar from '../common/UserAvatar';
-import StoryViewer from './StoryViewer';
-import CreateStatusModal from './CreateStatusModal';
 import storyService from '../../services/storyService';
 import { socket } from '../../services/socket';
 import { DashRing } from '../dash-ring';
 import './stories.css';
+
+const StoryViewer = lazy(() => import('./StoryViewer'));
+const CreateStatusModal = lazy(() => import('./CreateStatusModal'));
 
 function formatTrayTime(dateStr) {
   if (!dateStr) return '';
@@ -251,6 +252,7 @@ export default function StoriesTray({ currentUser }) {
                 src={currentUser?.avatar}
                 name={currentUser?.fullName || currentUser?.username || 'You'}
                 size={myHasStories ? 48 : 52}
+                priority={true}
               />
             </div>
             {/* Plus button to quickly trigger create modal */}
@@ -328,22 +330,28 @@ export default function StoriesTray({ currentUser }) {
       </div>
 
       {/* ── Create Status Modal ── */}
-      <CreateStatusModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onStoryCreated={fetchFeed}
-      />
+      {isCreateModalOpen && (
+        <Suspense fallback={null}>
+          <CreateStatusModal
+            isOpen={isCreateModalOpen}
+            onClose={() => setIsCreateModalOpen(false)}
+            onStoryCreated={fetchFeed}
+          />
+        </Suspense>
+      )}
 
       {/* ── Full-Screen Story Viewer ── */}
       {viewerOpen && viewerGroups.length > 0 && (
-        <StoryViewer
-          isOpen={viewerOpen}
-          initialUserGroupIndex={selectedGroupIndex}
-          userGroups={viewerGroups}
-          currentUserId={currentUserId}
-          onClose={() => setViewerOpen(false)}
-          onStoryDeleted={fetchFeed}
-        />
+        <Suspense fallback={null}>
+          <StoryViewer
+            isOpen={viewerOpen}
+            initialUserGroupIndex={selectedGroupIndex}
+            userGroups={viewerGroups}
+            currentUserId={currentUserId}
+            onClose={() => setViewerOpen(false)}
+            onStoryDeleted={fetchFeed}
+          />
+        </Suspense>
       )}
     </div>
   );

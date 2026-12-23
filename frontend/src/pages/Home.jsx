@@ -1,9 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { useSmoothScroll } from '../context/SmoothScroll';
-import { animateHeroReveal } from '../utils/animations';
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
@@ -11,15 +10,6 @@ export default function Home() {
   const isDark = resolvedMode === 'dark';
   const { lenis } = useSmoothScroll() || {};
   const containerRef = useRef(null);
-
-  // GSAP Orchestrated Page Entrance
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const tl = animateHeroReveal(containerRef.current);
-    return () => {
-      if (tl) tl.kill();
-    };
-  }, []);
 
   const handleScrollToFeatures = (e) => {
     e.preventDefault();

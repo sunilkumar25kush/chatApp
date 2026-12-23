@@ -2,21 +2,6 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
-import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  CodeIcon,
-  FigmaIcon,
-  File01Icon,
-  FileZipIcon,
-  Folder01Icon,
-  Image01Icon,
-  MusicNote01Icon,
-  Note01Icon,
-  Pdf01Icon,
-  Presentation01Icon,
-  Table01Icon,
-  Video01Icon
-} from '@hugeicons/core-free-icons';
 
 import './AnimatedList.css';
 
@@ -82,25 +67,7 @@ const THEMES = {
   }
 };
 
-const glyph = icon => <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} />;
-
-const DEFAULT_ITEMS = [
-  { icon: glyph(Folder01Icon), title: 'Brand assets', description: '24 files', meta: '2m' },
-  { icon: glyph(Image01Icon), title: 'Launch hero.png', description: '2.4 MB', meta: '18m' },
-  { icon: glyph(Video01Icon), title: 'Product tour.mp4', description: '148 MB', meta: '1h' },
-  { icon: glyph(Note01Icon), title: 'Pricing notes', description: '1,240 words', meta: '3h' },
-  { icon: glyph(CodeIcon), title: 'landing-page.tsx', description: '12 KB', meta: '5h' },
-  { icon: glyph(FigmaIcon), title: 'Onboarding flow', description: '38 frames', meta: '8h' },
-  { icon: glyph(MusicNote01Icon), title: 'Ambient loop.wav', description: '9.1 MB', meta: '1d' },
-  { icon: glyph(Table01Icon), title: 'Q3 forecast', description: '4 sheets', meta: '1d' },
-  { icon: glyph(Pdf01Icon), title: 'Brand guidelines.pdf', description: '6.8 MB', meta: '2d' },
-  { icon: glyph(Presentation01Icon), title: 'Investor update', description: '22 slides', meta: '3d' },
-  { icon: glyph(FileZipIcon), title: 'Icon set.zip', description: '1.2 MB', meta: '4d' },
-  { icon: glyph(Image01Icon), title: 'Moodboard.jpg', description: '3.6 MB', meta: '5d' },
-  { icon: glyph(File01Icon), title: 'Release notes', description: 'Version 2.4', meta: '1w' },
-  { icon: glyph(Folder01Icon), title: 'Archive', description: '118 files', meta: '2w' },
-  { icon: glyph(Video01Icon), title: 'Teaser cut.mov', description: '86 MB', meta: '3w' }
-];
+const DEFAULT_ITEMS = [];
 
 const HIDDEN = {
   pop: { above: 'translate3d(0, -12px, 0) scale(0.8)', below: 'translate3d(0, 12px, 0) scale(0.8)' },
@@ -147,6 +114,7 @@ const AnimatedList = ({
   maxHeight = 440,
   className = '',
   itemClassName = '',
+  ariaLabel = 'Items list',
   style
 }) => {
   const rootRef = useRef(null);
@@ -333,11 +301,19 @@ const AnimatedList = ({
       const changed = next !== current;
       const restyle = changed ? items : items.filter(item => !item.dataset.state);
       current = next;
-      if (current === 'none') entered = true;
+      if (current === 'none') {
+        entered = true;
+        for (const item of restyle) {
+          item.dataset.state = 'in';
+          item.style.transform = '';
+          item.style.opacity = '';
+        }
+        return;
+      }
       if (restyle.length) {
         const elements = changed ? [...restyle, ring] : restyle;
         for (const element of elements) element.style.transition = 'none';
-        for (const item of restyle) apply(item, current === 'none' ? 'in' : item.dataset.state || 'below');
+        for (const item of restyle) apply(item, item.dataset.state || 'below');
         if (changed) apply(ring, itemRefs.current[s.selected]?.dataset.state || 'in');
         void root.offsetHeight;
         for (const element of elements) element.style.transition = transition;
@@ -350,7 +326,7 @@ const AnimatedList = ({
     sync();
 
     const gate =
-      typeof IntersectionObserver === 'undefined'
+      current === 'none' || typeof IntersectionObserver === 'undefined'
         ? null
         : new IntersectionObserver(
             (entries, observer) => {
@@ -374,15 +350,19 @@ const AnimatedList = ({
     const resizeObserver = new ResizeObserver(() => {
       place(true);
       updateFades();
-      measure();
-      reveal(false);
+      if (current !== 'none') {
+        measure();
+        reveal(false);
+      }
     });
     resizeObserver.observe(viewport);
     resizeObserver.observe(track);
 
     const onScroll = () => {
       updateFades();
-      reveal(false);
+      if (current !== 'none') {
+        reveal(false);
+      }
     };
 
     const onKey = event => {
@@ -533,6 +513,7 @@ const AnimatedList = ({
         ref={viewportRef}
         className={`animated-list__viewport${displayScrollbar ? '' : ' animated-list__viewport--bare'}`}
         role="listbox"
+        aria-label={ariaLabel}
         data-lenis-prevent
         tabIndex={0}
         aria-activedescendant={selected >= 0 && selected < items.length ? `${baseId}-${selected}` : undefined}
@@ -614,6 +595,7 @@ AnimatedList.propTypes = {
   maxHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
   className: PropTypes.string,
   itemClassName: PropTypes.string,
+  ariaLabel: PropTypes.string,
   style: PropTypes.object
 };
 
