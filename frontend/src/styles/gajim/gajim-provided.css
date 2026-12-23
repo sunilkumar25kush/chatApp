@@ -333,8 +333,19 @@ body.theme-galaxy {
 }
 
 .status-online {
+  position: relative;
   background: var(--color-success);
-  animation: status-pulse 2.5s infinite;
+}
+
+.status-online::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(34, 197, 94, 0.55);
+  pointer-events: none;
+  animation: status-pulse 2.5s infinite ease-out;
+  will-change: transform, opacity;
 }
 
 .status-away {
@@ -767,7 +778,7 @@ body.theme-galaxy {
 
 /* ── Connection pill pulse fix ──────────────────────────────────────────── */
 .connection-status-pill.connected .status-dot {
-  animation: status-pulse 2s infinite ease-in-out;
+  position: relative;
 }
 
 /* ── Touch-friendly minimum tap target ──────────────────────────────────── */
@@ -1269,18 +1280,21 @@ body.theme-galaxy {
   }
 }
 
-/* Connection Status Pulse Animation */
+/* Connection Status Pulse Animation (composited transform + opacity only) */
 @keyframes status-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+    transform: scale(0.95);
+    opacity: 0.75;
   }
 
   70% {
-    box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+    transform: scale(1.9);
+    opacity: 0;
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+    transform: scale(1.9);
+    opacity: 0;
   }
 }
 
@@ -1359,11 +1373,22 @@ body.theme-galaxy {
 }
 
 .connection-status-pill .status-dot {
+  position: relative;
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
   background-color: var(--color-success);
-  animation: status-pulse 2s infinite ease-in-out;
+}
+
+.connection-status-pill .status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(34, 197, 94, 0.55);
+  pointer-events: none;
+  animation: status-pulse 2s infinite ease-out;
+  will-change: transform, opacity;
 }
 
 /* Search Bar Area */

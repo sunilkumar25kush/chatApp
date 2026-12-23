@@ -34,6 +34,25 @@ function getInitials(name = '') {
   return trimmed.slice(0, 2).toUpperCase();
 }
 
+function getOptimizedAvatarUrl(src, size) {
+  if (!src || typeof src !== 'string') return src;
+  // Inject responsive auto-format/auto-quality transforms for raw Cloudinary upload URLs
+  const marker = '/image/upload/';
+  if (!src.includes('res.cloudinary.com') || !src.includes(marker)) {
+    return src;
+  }
+  const idx = src.indexOf(marker);
+  const prefix = src.slice(0, idx + marker.length);
+  const rest = src.slice(idx + marker.length);
+  // Skip if transformations are already present (e.g. w_..., c_..., f_...) before version or path
+  const firstSegment = rest.split('/')[0] || '';
+  if (!/^v\d+$/.test(firstSegment) && firstSegment.includes(',')) {
+    return src;
+  }
+  const targetPx = Math.min(256, Math.max(80, Math.round((Number(size) || 40) * 2)));
+  return `${prefix}f_auto,q_auto,w_${targetPx},h_${targetPx},c_fill,g_face/${rest}`;
+}
+
 /**
  * Universal UserAvatar component:
  * - Guarantees 100% circular geometry (aspect-ratio 1:1, flex-shrink 0, overflow hidden).
@@ -46,6 +65,7 @@ export default function UserAvatar({
   src,
   name = '',
   size = 40,
+  priority = false,
   showStatus = false,
   isOnline = false,
   statusTitle,
@@ -60,6 +80,7 @@ export default function UserAvatar({
     setImageError(false);
   }, [src]);
 
+  const optimizedSrc = getOptimizedAvatarUrl(src, size);
   const initials = getInitials(name);
   const background = getAvatarBackground(name);
   const statusSize = Math.max(9, Math.round(size * 0.26));
@@ -89,10 +110,15 @@ export default function UserAvatar({
         boxSizing: 'border-box'
       }}
     >
-      {src && !imageError ? (
+      {optimizedSrc && !imageError ? (
         <img
-          src={src}
+          src={optimizedSrc}
           alt=""
+          width={size}
+          height={size}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          {...(priority ? { fetchpriority: 'high' } : {})}
           referrerPolicy="no-referrer"
           onError={() => setImageError(true)}
           style={{
@@ -181,6 +207,7 @@ UserAvatar.propTypes = {
   src: PropTypes.string,
   name: PropTypes.string,
   size: PropTypes.number,
+  priority: PropTypes.bool,
   showStatus: PropTypes.bool,
   isOnline: PropTypes.bool,
   statusTitle: PropTypes.string,
