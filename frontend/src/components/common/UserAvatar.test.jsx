@@ -44,4 +44,18 @@ describe('UserAvatar', () => {
     const statusDot = container.querySelector('span[title="Online"]');
     expect(statusDot).toBeInTheDocument();
   });
+
+  it('optimizes raw Cloudinary avatar URLs and applies eager high-priority attributes when priority is true', () => {
+    const rawUrl = 'https://res.cloudinary.com/xjnc82sc/image/upload/v1795283100/ai-resume-builder/avatars/user_abc.jpg';
+    const { container } = render(<UserAvatar src={rawUrl} name="Sunil" size={48} priority={true} />);
+    const img = container.querySelector('img');
+    expect(img).toHaveAttribute(
+      'src',
+      'https://res.cloudinary.com/xjnc82sc/image/upload/f_auto,q_auto,w_96,h_96,c_fill,g_face/v1795283100/ai-resume-builder/avatars/user_abc.jpg'
+    );
+    expect(img).toHaveAttribute('loading', 'eager');
+    expect(img).toHaveAttribute('fetchpriority', 'high');
+    expect(img).toHaveAttribute('width', '48');
+    expect(img).toHaveAttribute('height', '48');
+  });
 });

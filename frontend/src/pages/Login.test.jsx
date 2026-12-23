@@ -18,6 +18,7 @@ vi.mock('../context/ThemeContext', () => ({
 }));
 
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }) => <>{children}</>,
   GoogleLogin: ({ logo_alignment, width, containerProps }) => (
     <div style={containerProps?.style}>
       <button

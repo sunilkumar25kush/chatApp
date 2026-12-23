@@ -126,7 +126,7 @@ describe('Stories & Status UI/UX Components', () => {
       fireEvent.click(addBadge);
 
       // Modal should be opened
-      expect(screen.getByText('Add New Status')).toBeInTheDocument();
+      expect(await screen.findByText('Add New Status')).toBeInTheDocument();
     });
   });
 

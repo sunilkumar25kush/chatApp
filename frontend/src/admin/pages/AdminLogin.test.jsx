@@ -32,6 +32,7 @@ vi.mock('../components/AdminToaster', () => ({
 }));
 
 vi.mock('@react-oauth/google', () => ({
+  GoogleOAuthProvider: ({ children }) => <>{children}</>,
   GoogleLogin: ({ onSuccess, logo_alignment, width }) => (
     <button
       type="button"
