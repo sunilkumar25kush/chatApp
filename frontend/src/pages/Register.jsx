@@ -93,6 +93,10 @@ export default function Register() {
               alt="Friends hanging out and chatting together"
               className="auth-art-img"
               loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              width="560"
+              height="560"
             />
           </div>
         </section>

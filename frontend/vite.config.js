@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: null,
       includeAssets: ['vite.svg'],
       manifest: {
         name: 'ChatRoom - Real-Time Chat App',
@@ -99,7 +100,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
-          socket: ['socket.io-client', 'axios']
+          socket: ['socket.io-client']
         }
       }
     }

@@ -1,4 +1,19 @@
-import { Room, RoomEvent, Track, VideoPresets, createLocalTracks } from 'livekit-client';
+const TRACK_KIND = { Audio: 'audio', Video: 'video' };
+const TRACK_SOURCE = { ScreenShare: 'screen_share' };
+const VIDEO_PRESETS = {
+  h180: { width: 320, height: 180, resolution: { width: 320, height: 180 }, encoding: { maxBitrate: 160000, maxFramerate: 20 } },
+  h360: { width: 640, height: 360, resolution: { width: 640, height: 360 }, encoding: { maxBitrate: 450000, maxFramerate: 20 } },
+  h540: { width: 960, height: 540, resolution: { width: 960, height: 540 }, encoding: { maxBitrate: 800000, maxFramerate: 25 } },
+  h720: { width: 1280, height: 720, resolution: { width: 1280, height: 720 }, encoding: { maxBitrate: 1700000, maxFramerate: 30 } },
+};
+
+let livekitPromise = null;
+const loadLiveKit = () => {
+  if (!livekitPromise) {
+    livekitPromise = import('livekit-client');
+  }
+  return livekitPromise;
+};
 
 /**
  * LiveKitMediaService
@@ -59,13 +74,13 @@ class LiveKitMediaService {
 
     if (isSmallScreen || participantCount >= 6) {
       // 360p @ 20fps (450 kbps) — saves CPU, memory, and bandwidth on mobile/large conference
-      return VideoPresets.h360;
+      return VIDEO_PRESETS.h360;
     } else if (isMobile || participantCount >= 3) {
       // 540p @ 25fps (800 kbps) — optimal balance for tablets and multi-party calls
-      return VideoPresets.h540;
+      return VIDEO_PRESETS.h540;
     } else {
       // 720p @ 30fps (1.7 Mbps) — crisp HD for 1-on-1 or desktop
-      return VideoPresets.h720;
+      return VIDEO_PRESETS.h720;
     }
   }
 
@@ -82,6 +97,7 @@ class LiveKitMediaService {
     this.lastSfuUrl = sfuUrl;
     this.lastToken = token;
 
+    const { Room, RoomEvent, VideoPresets } = await loadLiveKit();
     const optimalPreset = this.getOptimalVideoPreset(participantCount);
 
     this.room = new Room({
@@ -110,7 +126,7 @@ class LiveKitMediaService {
       },
     });
 
-    this._bindRoomEvents();
+    this._bindRoomEvents(RoomEvent);
 
     try {
       this.callbacks.onConnectionStateChanged?.('connecting');
@@ -179,6 +195,7 @@ class LiveKitMediaService {
     }
 
     const optimalPreset = this.getOptimalVideoPreset(participantCount);
+    const { createLocalTracks } = await loadLiveKit();
 
     try {
       tracks = await createLocalTracks({
@@ -198,12 +215,12 @@ class LiveKitMediaService {
       });
 
       for (const t of tracks) {
-        if (t.kind === Track.Kind.Audio) {
+        if (t.kind === TRACK_KIND.Audio) {
           this.localAudioTrack = t;
           audioAcquired = true;
           this._bindTrackEndedListener(t, 'audio');
         }
-        if (t.kind === Track.Kind.Video) {
+        if (t.kind === TRACK_KIND.Video) {
           this.localVideoTrack = t;
           videoAcquired = true;
           this._bindTrackEndedListener(t, 'video');
@@ -301,7 +318,7 @@ class LiveKitMediaService {
       if (typeof this.localVideoTrack.restartTrack === 'function') {
         await this.localVideoTrack.restartTrack({
           facingMode: nextFacingMode,
-          resolution: VideoPresets.h720.resolution,
+          resolution: VIDEO_PRESETS.h720.resolution,
         });
         return { success: true, facingMode: nextFacingMode };
       }
@@ -319,11 +336,12 @@ class LiveKitMediaService {
         }
       }
 
+      const { createLocalTracks } = await loadLiveKit();
       const newTracks = await createLocalTracks({
         audio: false,
         video: {
           facingMode: nextFacingMode,
-          resolution: VideoPresets.h720.resolution,
+          resolution: VIDEO_PRESETS.h720.resolution,
         },
       });
 
@@ -470,8 +488,8 @@ class LiveKitMediaService {
           const [videoTrack] = stream.getVideoTracks();
           this.localScreenTrack = {
             mediaStreamTrack: videoTrack,
-            kind: Track.Kind.Video,
-            source: Track.Source.ScreenShare,
+            kind: TRACK_KIND.Video,
+            source: TRACK_SOURCE.ScreenShare,
             attach: (el) => {
               if (el) el.srcObject = stream;
             },
@@ -533,8 +551,8 @@ class LiveKitMediaService {
   /**
    * Internal binding of LiveKit Room events with reconnection and quality monitoring
    */
-  _bindRoomEvents() {
-    if (!this.room) return;
+  _bindRoomEvents(RoomEvent) {
+    if (!this.room || !RoomEvent) return;
 
     // Prevent duplicate event listeners
     this.room.removeAllListeners();
@@ -548,7 +566,7 @@ class LiveKitMediaService {
     });
 
     this.room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-      if (publication.source === Track.Source.ScreenShare || track.source === Track.Source.ScreenShare) {
+      if (publication.source === TRACK_SOURCE.ScreenShare || track.source === TRACK_SOURCE.ScreenShare) {
         this.callbacks.onScreenShareSubscribed?.(track, participant);
       } else {
         this.callbacks.onTrackSubscribed?.(track, publication, participant);
@@ -556,7 +574,7 @@ class LiveKitMediaService {
     });
 
     this.room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-      if (publication.source === Track.Source.ScreenShare || track.source === Track.Source.ScreenShare) {
+      if (publication.source === TRACK_SOURCE.ScreenShare || track.source === TRACK_SOURCE.ScreenShare) {
         this.callbacks.onScreenShareUnsubscribed?.(track, participant);
       } else {
         this.callbacks.onTrackUnsubscribed?.(track, publication, participant);

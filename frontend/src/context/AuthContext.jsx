@@ -1,7 +1,16 @@
 import { useState, useEffect } from 'react';
 import { AuthContext } from './createAuthContext';
 import api from '../services/api';
-import { connectSocket, disconnectSocket } from '../services/socket';
+
+const connectSocketLazy = (token) =>
+  import('../services/socket')
+    .then(({ connectSocket }) => connectSocket(token))
+    .catch(() => {});
+
+const disconnectSocketLazy = () =>
+  import('../services/socket')
+    .then(({ disconnectSocket }) => disconnectSocket())
+    .catch(() => {});
 
 // 🔒 Cross-origin deployments (Vercel frontend + Render backend) cannot rely
 // on SameSite=Lax HttpOnly cookies — the cookie is not sent cross-site.
@@ -9,20 +18,36 @@ import { connectSocket, disconnectSocket } from '../services/socket';
 // (the backend `protect` middleware already supports both).
 export const getStoredToken = () => localStorage.getItem('token');
 
+const getCachedUser = () => {
+  try {
+    const token = getStoredToken();
+    const rawUser = localStorage.getItem('user');
+    if (!token || !rawUser) return null;
+    const parsed = JSON.parse(rawUser);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(getCachedUser);
+  const [loading, setLoading] = useState(() => !getCachedUser());
   const [error, setError] = useState(null);
 
-  // Initialize auth state from localStorage and verify profile
+  // Initialize auth state from localStorage and verify profile in parallel
   useEffect(() => {
     const initializeAuth = async () => {
       try {
+        const token = getStoredToken();
+        if (token && getCachedUser()) {
+          connectSocketLazy(token);
+        }
         const response = await api.get('/auth/profile');
         setUser(response.data);
         localStorage.setItem('user', JSON.stringify(response.data));
         // Connect socket with the stored token (Bearer header auth)
-        connectSocket(getStoredToken() || undefined);
+        connectSocketLazy(getStoredToken() || undefined);
       } catch (err) {
         // No active session on server
         setUser(null);
@@ -45,7 +70,7 @@ export function AuthProvider({ children }) {
       if (token) localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(userData));
       setUser(userData);
-      connectSocket(token || undefined);
+      connectSocketLazy(token || undefined);
 
       return { success: true };
     } catch (err) {
@@ -65,7 +90,7 @@ export function AuthProvider({ children }) {
       if (token) localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(userData));
       setUser(userData);
-      connectSocket(token || undefined);
+      connectSocketLazy(token || undefined);
 
       return { success: true };
     } catch (err) {
@@ -85,7 +110,7 @@ export function AuthProvider({ children }) {
     }
     localStorage.removeItem('user');
     localStorage.removeItem('token');
-    disconnectSocket();
+    await disconnectSocketLazy();
     setUser(null);
     setError(null);
   };

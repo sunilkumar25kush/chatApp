@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import { GoogleLogin } from '@react-oauth/google';
+import GoogleOAuthWrapper from '../components/auth/GoogleOAuthWrapper';
 import api from '../services/api';
 import { connectSocket } from '../services/socket';
 import toast from '../utils/toast';
@@ -125,6 +126,10 @@ export default function Login() {
               alt="Friends hanging out and chatting together"
               className="auth-art-img"
               loading="eager"
+              decoding="async"
+              fetchpriority="high"
+              width="560"
+              height="560"
             />
           </div>
         </section>
@@ -259,28 +264,30 @@ export default function Login() {
               </div>
 
               {/* Google OAuth Button */}
-              <div className="auth-google-container">
-                <GoogleLogin
-                  onSuccess={(credentialResponse) => {
-                    setValidationError('');
-                    setError(null);
-                    googleSuccessHandler(credentialResponse);
-                  }}
-                  onError={() => setError('Google Sign-In failed. Please try again.')}
-                  theme={isDark ? 'filled_black' : 'outline'}
-                  shape="pill"
-                  text="signin_with"
-                  size="large"
-                  logo_alignment="center"
-                  containerProps={{
-                    style: {
-                      display: 'flex',
-                      justifyContent: 'center',
-                      width: '100%'
-                    }
-                  }}
-                />
-              </div>
+              <GoogleOAuthWrapper>
+                <div className="auth-google-container">
+                  <GoogleLogin
+                    onSuccess={(credentialResponse) => {
+                      setValidationError('');
+                      setError(null);
+                      googleSuccessHandler(credentialResponse);
+                    }}
+                    onError={() => setError('Google Sign-In failed. Please try again.')}
+                    theme={isDark ? 'filled_black' : 'outline'}
+                    shape="pill"
+                    text="signin_with"
+                    size="large"
+                    logo_alignment="center"
+                    containerProps={{
+                      style: {
+                        display: 'flex',
+                        justifyContent: 'center',
+                        width: '100%'
+                      }
+                    }}
+                  />
+                </div>
+              </GoogleOAuthWrapper>
             </form>
 
             {/* Footer */}

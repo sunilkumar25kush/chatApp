@@ -4,7 +4,8 @@ import { socket } from '../services/socket';
 import { useAuth } from './useAuth';
 import api from '../services/api';
 import livekitMediaService from '../services/livekitMediaService';
-import { Track } from 'livekit-client';
+
+const Track = { Kind: { Audio: 'audio', Video: 'video' } };
 
 const CallContext = createContext(null);
 
@@ -148,11 +149,6 @@ export function CallProvider({ children }) {
     setCallNotifications((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  // ── Detect Device Capabilities ──────────────────────────────────────────
-  useEffect(() => {
-    setIsScreenShareSupported(livekitMediaService.constructor.isScreenShareSupported());
-  }, []);
-
   const refreshCameraDevices = useCallback(async () => {
     try {
       const cameras = await livekitMediaService.getAvailableCameras();
@@ -165,8 +161,15 @@ export function CallProvider({ children }) {
     }
   }, []);
 
+  // ── Detect Device Capabilities (deferred until idle) ───────────────────
   useEffect(() => {
-    refreshCameraDevices();
+    setIsScreenShareSupported(livekitMediaService.constructor.isScreenShareSupported());
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(() => refreshCameraDevices(), { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = window.setTimeout(() => refreshCameraDevices(), 1200);
+    return () => window.clearTimeout(timer);
   }, [refreshCameraDevices]);
 
   // ── Call Timer ──────────────────────────────────────────────────────────

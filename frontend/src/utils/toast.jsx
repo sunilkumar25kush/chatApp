@@ -1,6 +1,53 @@
-import { GooeyToaster, gooeyToast } from 'goey-toast';
-import 'goey-toast/styles.css';
+import { lazy, Suspense } from 'react';
 import { useTheme } from '../context/ThemeContext';
+
+let goeyPromise = null;
+let goeyModule = null;
+let toastActivated = false;
+const activationListeners = new Set();
+
+export const subscribeToastActivation = (listener) => {
+  if (toastActivated) {
+    listener();
+    return () => {};
+  }
+  activationListeners.add(listener);
+  return () => activationListeners.delete(listener);
+};
+
+const notifyToastActivated = () => {
+  if (toastActivated) return;
+  toastActivated = true;
+  activationListeners.forEach((cb) => cb());
+  activationListeners.clear();
+};
+
+const loadGoey = () => {
+  notifyToastActivated();
+  if (goeyModule) return Promise.resolve(goeyModule);
+  if (!goeyPromise) {
+    goeyPromise = Promise.all([
+      import('goey-toast'),
+      import('goey-toast/styles.css'),
+    ]).then(([mod]) => {
+      goeyModule = mod;
+      return mod;
+    });
+  }
+  return goeyPromise;
+};
+
+const dispatchToast = (method, ...args) => {
+  if (goeyModule?.gooeyToast) {
+    notifyToastActivated();
+    return method
+      ? goeyModule.gooeyToast[method](...args)
+      : goeyModule.gooeyToast(...args);
+  }
+  return loadGoey().then((mod) =>
+    method ? mod.gooeyToast[method](...args) : mod.gooeyToast(...args)
+  );
+};
 
 export const TOAST_ICONS = {
   join: '👋',
@@ -20,11 +67,8 @@ export const TOAST_ICONS = {
   info: 'ℹ️',
 };
 
-/**
- * Universal toast dispatcher that maps event types to morphing goey-toasts
- */
 export const toast = (title, options = {}) => {
-  return gooeyToast(title, {
+  return dispatchToast(null, title, {
     duration: 4000,
     showProgress: true,
     showTimestamp: true,
@@ -34,7 +78,7 @@ export const toast = (title, options = {}) => {
 };
 
 toast.success = (title, options = {}) => {
-  return gooeyToast.success(title, {
+  return dispatchToast('success', title, {
     duration: 4000,
     showProgress: true,
     showTimestamp: true,
@@ -44,7 +88,7 @@ toast.success = (title, options = {}) => {
 };
 
 toast.error = (title, options = {}) => {
-  return gooeyToast.error(title, {
+  return dispatchToast('error', title, {
     duration: 5000,
     showProgress: true,
     showTimestamp: true,
@@ -54,7 +98,7 @@ toast.error = (title, options = {}) => {
 };
 
 toast.warning = (title, options = {}) => {
-  return gooeyToast.warning(title, {
+  return dispatchToast('warning', title, {
     duration: 4500,
     showProgress: true,
     showTimestamp: true,
@@ -64,7 +108,7 @@ toast.warning = (title, options = {}) => {
 };
 
 toast.info = (title, options = {}) => {
-  return gooeyToast.info(title, {
+  return dispatchToast('info', title, {
     duration: 4000,
     showProgress: true,
     showTimestamp: true,
@@ -74,20 +118,17 @@ toast.info = (title, options = {}) => {
 };
 
 toast.promise = (promise, data) => {
-  return gooeyToast.promise(promise, data);
+  return dispatchToast('promise', promise, data);
 };
 
 toast.dismiss = (id) => {
-  return gooeyToast.dismiss(id);
+  return dispatchToast('dismiss', id);
 };
 
 toast.update = (id, options) => {
-  return gooeyToast.update(id, options);
+  return dispatchToast('update', id, options);
 };
 
-/**
- * Map notification events (join, leave, mic, cam, message, call, etc.)
- */
 toast.notify = (title, message = '', type = 'info', extraOptions = {}) => {
   const icon = TOAST_ICONS[type] || TOAST_ICONS.default;
   const options = {
@@ -102,13 +143,13 @@ toast.notify = (title, message = '', type = 'info', extraOptions = {}) => {
 
   switch (type) {
     case 'success':
-      return gooeyToast.success(title, options);
+      return dispatchToast('success', title, options);
     case 'error':
-      return gooeyToast.error(title, options);
+      return dispatchToast('error', title, options);
     case 'warning':
     case 'mic_muted':
     case 'camera_off':
-      return gooeyToast.warning(title, options);
+      return dispatchToast('warning', title, options);
     case 'join':
     case 'leave':
     case 'message':
@@ -118,33 +159,35 @@ toast.notify = (title, message = '', type = 'info', extraOptions = {}) => {
     case 'mic_unmuted':
     case 'camera_on':
     case 'info':
-      return gooeyToast.info(title, options);
+      return dispatchToast('info', title, options);
     default:
-      return gooeyToast(title, options);
+      return dispatchToast(null, title, options);
   }
 };
 
-/**
- * App-wide Toaster component placed at root
- */
+const LazyGooeyToaster = lazy(() =>
+  loadGoey().then((mod) => ({ default: mod.GooeyToaster }))
+);
+
 export function AppGooeyToaster() {
   const themeContext = useTheme();
   const themeMode = themeContext?.resolvedMode || 'dark';
 
   return (
-    <GooeyToaster
-      position="top-center"
-      theme={themeMode === 'light' ? 'light' : 'dark'}
-      closeButton
-      showProgress
-      showTimestamp
-      duration={4000}
-      preset="bouncy"
-      gap={10}
-      offset="max(16px, env(safe-area-inset-top, 16px))"
-    />
+    <Suspense fallback={null}>
+      <LazyGooeyToaster
+        position="top-center"
+        theme={themeMode === 'light' ? 'light' : 'dark'}
+        closeButton
+        showProgress
+        showTimestamp
+        duration={4000}
+        preset="bouncy"
+        gap={10}
+        offset="max(16px, env(safe-area-inset-top, 16px))"
+      />
+    </Suspense>
   );
 }
 
-export { GooeyToaster, gooeyToast };
 export default toast;

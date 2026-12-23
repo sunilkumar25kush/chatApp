@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LockKeyhole, Mail, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
+import GoogleOAuthWrapper from '@/components/auth/GoogleOAuthWrapper';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { useAdminTheme } from '../context/AdminThemeContext';
 import { getApiErrorMessage } from '../api/adminApi';
@@ -239,28 +240,30 @@ export default function AdminLogin() {
                 <span>or continue with</span>
               </div>
 
-              <div className="admin-login__google">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => {
-                    const message = 'Google Sign-In failed. Please try again.';
-                    setError(message);
-                    adminToast.error(message);
-                  }}
-                  theme={theme === 'dark' ? 'filled_black' : 'outline'}
-                  shape="pill"
-                  text="signin_with"
-                  size="large"
-                  logo_alignment="center"
-                  containerProps={{
-                    style: {
-                      display: 'flex',
-                      justifyContent: 'center',
-                      width: '100%'
-                    }
-                  }}
-                />
-              </div>
+              <GoogleOAuthWrapper>
+                <div className="admin-login__google">
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={() => {
+                      const message = 'Google Sign-In failed. Please try again.';
+                      setError(message);
+                      adminToast.error(message);
+                    }}
+                    theme={theme === 'dark' ? 'filled_black' : 'outline'}
+                    shape="pill"
+                    text="signin_with"
+                    size="large"
+                    logo_alignment="center"
+                    containerProps={{
+                      style: {
+                        display: 'flex',
+                        justifyContent: 'center',
+                        width: '100%'
+                      }
+                    }}
+                  />
+                </div>
+              </GoogleOAuthWrapper>
 
               <div className="admin-login__meta">
                 Failed attempts are rate limited and recorded. Sessions expire after 8 hours and can be
