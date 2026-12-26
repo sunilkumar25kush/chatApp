@@ -29,7 +29,14 @@ export default function Navbar() {
         {/* Brand Logo */}
         <Link to="/" className="navbar-brand">
           <div className="brand-icon-bubble">
-            <span className="brand-spark">✦</span>
+            <img
+              src="/logo.png"
+              alt=""
+              className="brand-logo-img"
+              width="34"
+              height="34"
+              decoding="async"
+            />
           </div>
           <span className="brand-text">
             Chat<span className="brand-accent">Room</span>

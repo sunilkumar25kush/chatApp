@@ -2279,6 +2279,19 @@ body.theme-light .admin-root a.admin-quick-action-btn:hover {
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
 }
 
+.admin-brand-mark--logo {
+  background: transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.admin-brand-logo-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+}
+
 .admin-brand-copy__row {
   display: flex;
   align-items: center;

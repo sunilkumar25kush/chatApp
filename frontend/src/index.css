@@ -607,19 +607,22 @@ button {
 }
 
 .brand-icon-bubble {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, var(--color-orange-500) 0%, var(--color-orange-600) 100%);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   box-shadow: var(--shadow-sm);
 }
 
-.brand-spark {
-  color: #ffffff;
-  font-size: 14px;
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-text {
@@ -2286,8 +2289,8 @@ body.theme-galaxy .navbar-brand .brand-text {
 
 body.theme-dark .brand-icon-bubble,
 body.theme-galaxy .brand-icon-bubble {
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.45) !important;
+  background: transparent !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35) !important;
 }
 
 body.theme-dark .brand-accent,

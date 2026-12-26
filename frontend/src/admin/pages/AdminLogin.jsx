@@ -114,7 +114,16 @@ export default function AdminLogin() {
     <div className="admin-root admin-login" data-theme={theme}>
       <aside className="admin-login__aside">
         <div className="admin-login__brand">
-          <span className="admin-brand-mark">CR</span>
+          <span className="admin-brand-mark admin-brand-mark--logo">
+            <img
+              src="/logo.png"
+              alt="ChatRoom Logo"
+              className="admin-brand-logo-img"
+              width="36"
+              height="36"
+              decoding="async"
+            />
+          </span>
           ChatRoom Administration
         </div>
 

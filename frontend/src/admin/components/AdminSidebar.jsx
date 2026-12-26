@@ -272,8 +272,15 @@ export default function AdminSidebar({
             onClick={() => mobileOpen && onCloseMobile()}
             title="ChatRoom Super Admin Dashboard"
           >
-            <div className="admin-brand-mark">
-              <span>CR</span>
+            <div className="admin-brand-mark admin-brand-mark--logo">
+              <img
+                src="/logo.png"
+                alt=""
+                className="admin-brand-logo-img"
+                width="36"
+                height="36"
+                decoding="async"
+              />
               <span className="admin-brand-pulse" />
             </div>
 
