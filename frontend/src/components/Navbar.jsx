@@ -30,7 +30,7 @@ export default function Navbar() {
         <Link to="/" className="navbar-brand">
           <div className="brand-icon-bubble">
             <img
-              src="/logo.png"
+              src={isDark ? '/logo-dark.png' : '/logo.png'}
               alt=""
               className="brand-logo-img"
               width="34"

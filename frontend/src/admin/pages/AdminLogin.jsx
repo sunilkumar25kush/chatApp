@@ -116,7 +116,7 @@ export default function AdminLogin() {
         <div className="admin-login__brand">
           <span className="admin-brand-mark admin-brand-mark--logo">
             <img
-              src="/logo.png"
+              src={theme === 'dark' ? '/logo-dark.png' : '/logo.png'}
               alt="ChatRoom Logo"
               className="admin-brand-logo-img"
               width="36"

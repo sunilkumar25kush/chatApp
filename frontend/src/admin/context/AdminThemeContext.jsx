@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { applyThemeFavicon } from '../../utils/themeFavicon';
 
 const AdminThemeContext = createContext(null);
 const STORAGE_KEY = 'chatroom_admin_theme';
@@ -21,6 +22,7 @@ export function AdminThemeProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.style.colorScheme = theme;
+    applyThemeFavicon(theme === 'dark');
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {

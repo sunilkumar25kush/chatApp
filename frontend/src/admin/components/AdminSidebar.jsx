@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { useAdminAuth } from '../context/AdminAuthContext';
+import { useAdminTheme } from '../context/AdminThemeContext';
 import { roleLabel } from '../utils/format';
 import { recordRecentAdminPage } from './AdminCommandPalette';
 
@@ -176,6 +177,7 @@ export default function AdminSidebar({
   const location = useLocation();
   const navigate = useNavigate();
   const { admin, hasPermission } = useAdminAuth();
+  const { theme } = useAdminTheme();
 
   // Expanded accordion groups for nested navigation
   const [openAccordions, setOpenAccordions] = useState(() => {
@@ -274,7 +276,7 @@ export default function AdminSidebar({
           >
             <div className="admin-brand-mark admin-brand-mark--logo">
               <img
-                src="/logo.png"
+                src={theme === 'dark' ? '/logo-dark.png' : '/logo.png'}
                 alt=""
                 className="admin-brand-logo-img"
                 width="36"

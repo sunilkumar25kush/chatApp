@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { useAuth } from './useAuth';
+import { applyThemeFavicon } from '../utils/themeFavicon';
 
 const ThemeContext = createContext();
 
@@ -131,6 +132,7 @@ export const ThemeProvider = ({ children }) => {
 
     // Native form controls + scrollbars follow the mode
     root.style.colorScheme = resolvedMode === 'light' ? 'light' : 'dark';
+    applyThemeFavicon(resolvedMode === 'dark');
   }, [theme, resolvedMode]);
 
   // Update theme locally and persist to MongoDB
