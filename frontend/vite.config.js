@@ -10,7 +10,18 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      includeAssets: ['favicon.ico', 'favicon-32x32.png', 'favicon-16x16.png', 'apple-touch-icon.png', 'logo.png'],
+      includeAssets: [
+        'favicon.ico',
+        'favicon-32x32.png',
+        'favicon-16x16.png',
+        'apple-touch-icon.png',
+        'logo.png',
+        'favicon-dark.ico',
+        'favicon-dark-32x32.png',
+        'favicon-dark-16x16.png',
+        'apple-touch-icon-dark.png',
+        'logo-dark.png',
+      ],
       manifest: {
         name: 'ChatRoom - Real-Time Chat App',
         short_name: 'ChatRoom',
